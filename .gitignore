@@ -1,0 +1,8 @@
+/dataset
+.env
+.venv
+
+/emoji_placement/data
+__pycache__/
+CLAUDE.md
+emoji_semantics/data/raw/en-ids.tsv.bz2

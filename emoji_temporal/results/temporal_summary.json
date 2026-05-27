@@ -1,0 +1,44 @@
+{
+  "timestamp": "2026-03-22T22:08:48.405910",
+  "period_counts": {
+    "period_1_historical": 16575,
+    "period_2_contemporary": 253
+  },
+  "n_emojis_analysed": 60,
+  "n_unstable_emojis": 51,
+  "n_excluded_below_freq": 53,
+  "p1_exclusive_count": 524,
+  "p2_exclusive_count": 38,
+  "coverage_fraction": 0.5405,
+  "coverage_definition": "fraction of p1-qualifying emojis (count>=min_emoji_freq) appearing in p2",
+  "silhouette_score": null,
+  "min_emoji_freq": 15,
+  "n_lda_topics": 10,
+  "thresholds": {
+    "min_drift_detectable": 0.05,
+    "embedding_drift_threshold": 0.15,
+    "mann_kendall_p_threshold": 0.05,
+    "min_emoji_coverage": 0.5
+  },
+  "threshold_checks": {
+    "min_emoji_coverage": {
+      "value": 0.5405,
+      "threshold": 0.5,
+      "passed": true
+    },
+    "embedding_drift": {
+      "n_unstable": 51,
+      "passed": true
+    },
+    "mann_kendall": {
+      "passed": "not_applicable",
+      "note": "Mann-Kendall requires ≥ 3 periods"
+    }
+  },
+  "mann_kendall_note": "Mann-Kendall requires ≥ 3 time periods. For 2-period comparison, direction is inferred directly from the sign of (period2_sentiment − period1_sentiment). Statistical significance (p-value, tau) cannot be computed.",
+  "embedding_alignment_sanity_check": {
+    "alignment_method": "skipped",
+    "reason": "no_embeddings_file"
+  },
+  "embedding_clipping": null
+}

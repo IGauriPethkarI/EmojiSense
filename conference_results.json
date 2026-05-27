@@ -1,0 +1,68 @@
+{
+  "gema_leakage_free": {
+    "acc": {
+      "mean": 0.9857,
+      "std": 0.0062
+    },
+    "f1_macro": {
+      "mean": 0.9849,
+      "std": 0.0065
+    },
+    "f1_sarcasm": {
+      "mean": 0.9815,
+      "std": 0.0079
+    },
+    "auc": {
+      "mean": 0.9986,
+      "std": 0.0003
+    },
+    "mcc": {
+      "mean": 0.97,
+      "std": 0.0128
+    }
+  },
+  "bertweet_frozen": {
+    "acc": {
+      "mean": 0.9754,
+      "std": 0.0016
+    },
+    "f1_macro": {
+      "mean": 0.9738,
+      "std": 0.0017
+    },
+    "f1_sarc": {
+      "mean": 0.9673,
+      "std": 0.0021
+    },
+    "auc": {
+      "mean": 0.9966,
+      "std": 0.0006
+    },
+    "mcc": {
+      "mean": 0.9478,
+      "std": 0.0034
+    }
+  },
+  "roberta_frozen": {
+    "acc": {
+      "mean": 0.9913,
+      "std": 0.0011
+    },
+    "f1_macro": {
+      "mean": 0.9907,
+      "std": 0.0011
+    },
+    "f1_sarc": {
+      "mean": 0.9884,
+      "std": 0.0014
+    },
+    "auc": {
+      "mean": 0.9991,
+      "std": 0.0004
+    },
+    "mcc": {
+      "mean": 0.9815,
+      "std": 0.0022
+    }
+  }
+}

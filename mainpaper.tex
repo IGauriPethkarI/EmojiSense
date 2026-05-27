@@ -1,0 +1,702 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{natbib}
+\usepackage{parskip}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage[margin=20mm]{geometry}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{subcaption}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{caption}
+
+\definecolor{pipelineblue}{RGB}{70,130,180}
+\definecolor{pipelinegreen}{RGB}{60,179,113}
+\definecolor{pipelineorange}{RGB}{255,140,0}
+\definecolor{pipelinered}{RGB}{220,20,60}
+\definecolor{headgray}{gray}{0.9}
+
+\usepackage[utf8]{inputenc}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\title{Reading Between the Emoji: A Multi-Module Analysis of Emoji Structure, Sentiment, Sarcasm, and Temporal Drift in Social Media Discourse}
+\date{}
+
+\author{Ioannis Christofilogiannis\\
+       Trinity College Dublin\\
+       \texttt{christoi@tcd.ie}
+  \and Yuuv Jauhari\\
+       Trinity College Dublin\\
+       \texttt{jauhariy@tcd.ie}
+    \and Rohan James\\
+       Trinity College Dublin\\
+       \texttt{jamesro@tcd.ie}
+    \and Gauri Pethkar\\
+       Trinity College Dublin\\
+       \texttt{pethkarg@tcd.ie}
+    \and Mohammad Owais Khan \\
+       Trinity College Dublin\\
+       \texttt{mkhan5@tcd.ie}
+    \and Shreya Shah\\
+       Trinity College Dublin\\
+       \texttt{shshah@tcd.ie}
+}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+\begin{abstract}
+Emojis have evolved from decorative placeholders into genuine paralinguistic signals, yet the meaning produced due to their position, semantics, and interaction with text remains only partially understood. We present a four-module pipeline that analyses emoji functionalities across structural placement, semantic consistency, sarcasm detection, and temporal variation, applied to the Emoji Sarcasm Dataset (16,587 English tweets for structural analysis; 22,330 posts for classification). End-placement accounts for 58.3\% of occurrences, with sentiment decreasing monotonically from start (VADER +0.254) to end (-0.018), and substitutive function rates climbing from 76.5\% to 91.6\% across positional categories. The most counterintuitive finding corresponds to semantic coherence: emojis appearing in tightly clustered topical contexts show higher sentiment variance in the Novak et al. lexicon ($\rho = 0.361, p = 0.005$), not lower, realising that topical focus and emotional consistency turn out to be independent dimensions and not proxies for each other. Text-to-emoji polarity mismatch, widely treated as a reliable sarcasm cue, produces only a 5.5\% point gap between sarcastic and non-sarcastic tweets, too small to carry serious differentiability weight. Our Gated Emoji-aware Multimodal Attention (GEMA) architecture achieves a ROC-AUC of $0.946 \pm 0.006$ under five-fold cross-validation, significantly outperforming the text-only baseline ($p < 0.001$), though plain feature concatenation matches it almost exactly ($p = 0.73$). The gain comes from combining modalities, not from the gating mechanism itself. Together, these results confirm that emoji placement is systematic while challenging two assumptions the field has long taken for granted.
+
+\end{abstract}
+
+\noindent\textbf{Keywords:} Emoji Pragmatics, Paralinguistic Signals, Sarcasm Detection,
+Multimodal Fusion, Sentiment Alignment, Positional Analysis,
+Social Media NLP, Affective Computing
+
+
+%% ===================================================================
+\section{Introduction}
+%% ===================================================================
+Affect, in verbal interaction, is carried by the tone, gesture, and facial expressions, which are channels that written text fail to replicate. In compensation, emojis have emerged 
+
+ Emojis have emerged as a compensatory mechanism, reintroducing paralinguistic signals into digital discourse and allowing writers to reinforce, qualify, or ironically undercut their own words. What began as decorative clutter has since become a productive object of linguistic inquiry, and for good reason: if emojis genuinely carry communicative load, the way they do so should be measurable.
+
+Their structural behaviour alone raises non-trivial questions. Does emoji placement follow a systematic pattern, or is it essentially arbitrary? If end-placement dominates — as punctuation analogies would predict — that implies emojis occupy a structurally motivated position rather than floating freely through a message. And if placement correlates with sentiment, with trailing emojis accompanying more negative or ironic text than leading ones, then position is doing pragmatic work, not merely stylistic work.
+
+The semantic dimension is harder to pin down. When negative text is paired with a positive emoji, the polarity mismatch may produce meaning that neither channel could achieve alone, and such mismatches are frequently invoked in the sarcasm detection literature as a reliable signal. But a more fundamental question lies beneath this: do emojis that appear in topically coherent contexts also carry consistent emotional valence, or are topical focus and emotional consistency genuinely independent properties? Our results suggest the latter, and the implications for how emoji sentiment is typically represented are considerable.
+
+We investigate these questions across four modules covering structural placement, semantic coherence, sarcasm detection, and temporal variation, combining positional analysis with embedding-based modelling to treat emojis as paralinguistic signals operating at the interface of syntax and pragmatics. Section~\ref{section:research_questions_hypotheses} formalises the research questions and hypotheses tested throughout.
+
+
+
+
+%% ===================================================================
+\section{Literature Review}
+
+Emojis have become ubiquitous paralinguistic indicators in digital communication, encoding the affective and tonal cues absent from written text. This review contextualises the four analytical threads of our study: structural placement, sentiment and semantics, sarcasm detection, and temporal drift, and also identifies the gaps that motivate our pipeline.
+
+\paragraph{Structural placement and processing:}
+Sampietro et al.~\citep{sampietro2016} conducted a corpus-based analysis of 303 WhatsApp messages in Spanish, finding that roughly 55\% of emojis appeared sentence-finally, 6\% mid-sentence, and only 2\% sentence-initially, with 37\% appearing as standalone ``naked emoticons''~\citep{provine_2007}. Crucially, 81\% of emoji-containing sentences lacked conventional punctuation, suggesting partial substitution of emojis for punctuation marks. Garrison et al.~\citep{garrison2011} corroborated these positional tendencies in English instant messaging. Provine et al.~\citep{provine1993} had earlier observed that laughter clusters at clause boundaries in spoken discourse, i.e. a "punctuation effect" later extended to emoticons~\citep{provine_2007} and subsequently applied to emoji research. Sampietro's qualitative analysis, however, challenged simple structural substitution accounts, arguing that emojis serve richer social and pragmatic functions. Robus et al.~\citep{robus2020} pursued this question through eye-tracking, finding that sentence-final emojis induced substantially longer first-pass reading times, indicating greater integrative processing demands for trailing placements.
+
+\paragraph{Sentiment scoring and semantic representations:}
+
+Kralj Novak et al.~\citep{kraljevnovak2015} constructed a large-scale emoji sentiment lexicon by having 83 annotators label over 1.6 million tweets as negative, neutral, or positive. Each emoji's sentiment was expressed as a probability distribution $(p^-, p^0, p^+)$, with relative position recorded along a 0-1 scale; linear regression showed how sentiment valence varied with distance. Wijeratne et al.~\citep{wijeratne2017emoji_similarity} complemented this lexical approach by representing emojis via EmojiNet semantic descriptions and demonstrating that these representations correlate with human similarity judgements, validating semantic embeddings as a proxy for human perception.
+
+\paragraph{Emoji-aware sentiment and sarcasm detection:}
+
+Lou et al.~\citep{lou_2020} proposed an attention-based deep learning framework that jointly encodes text and emoji features, outperforming CNN, BiLSTM, and text-only attention baselines on micro-blog sentiment classification. Dai et al.~\citep{dai_2024} extended this line of work, showing that emoji-text sentiment alignment generally improves prediction, while mismatches between textual polarity and emoji valence may signal sarcasm or irony.
+
+Building on these foundations, Subramanian et al.~\citep{exploitingEmojis2019} proposed the Emoji-based Sarcasm Detection (ESD) framework, which processes text via 300-dimensional GloVe embeddings and emojis via emoji2vec representations, fusing both through a Bidirectional GRU with attention. ESD achieved 99.1\% and 97.1\% accuracy on Twitter and Facebook respectively; an ablation study confirmed that while emoji embeddings alone outperformed text-only embeddings, joint modelling yielded the highest F1 scores. Sukhavasi and Dondeti~\citep{Sukhavasi2024} reported comparable accuracy through parallel ATF-IDF and E-VM pipelines fed into an attention-based LSTM-BERT classifier, further validating multimodal fusion. However, neither system examined emoji position as a structural feature, isolated text--emoji polarity conflicts as an independent signal, or evaluated performance across folds, leaving these dimensions underexplored.
+
+Context-aware architectures further improve sarcasm detection when richer signals are available. Helal et al.~\citep{helal2024contextual} showed that incorporating dialogue context, speaker identity, and implicit emotion labels lifted F1 from 0.46 to 0.90 on the Mustard dataset using fine-tuned RoBERTa and DistilBERT; cross-dataset validation on Reddit SARC confirmed improved generalisation. Vitman et al.~\citep{VITMAN2023121068} combined a sarcasm-pretrained RoBERTa (SarcPTT) with frozen emotion and sentiment extractors and a GloVe-initialised CNN, achieving state-of-the-art F1 across several benchmarks. Notably, their preprocessing converts Unicode emoji characters into word tokens rather than discarding them, treating emojis as affective signals directly relevant to our approach.
+
+\paragraph{Temporal evolution:}
+
+Barbieri et al.~\citep{barbieri2018temporal_emoji} demonstrated that emoji usage and contextual meaning shift across temporal boundaries---for example between seasons---motivating the exploration of emoji semantic drift over time. These findings directly inform our fourth module, which asks whether emojis in a historical Twitter corpus behave differently from those in a contemporary BlueSky sample.
+
+\subsection*{Research gap}
+
+The literature divides into three strands that rarely intersect. Structural work~\citep{sampietro2016,garrison2011,robus2020} maps where emojis appear but does not link placement to sarcasm at corpus scale. Lexicon work~\citep{kraljevnovak2015,wijeratne2017emoji_similarity} reduces each emoji to a single sentiment vector, conflating topical consistency with emotional consistency. Modelling work~\citep{exploitingEmojis2019,Sukhavasi2024,helal2024contextual,VITMAN2023121068} reports gains from increasingly complex fusion architectures but does not separate the contribution of the added emoji modality from that of the fusion mechanism itself. Four concrete gaps remain: (1)~emoji position has not been statistically linked to sarcasm labels at corpus scale; (2)~embedding-derived coherence metrics have not been validated against independent human-annotated sentiment lexicons; (3)~text--emoji polarity mismatch is repeatedly invoked as a sarcasm cue without corpus-wide quantification of its magnitude; and (4)~prior multimodal systems do not ablate gating against plain concatenation with identical features, leaving credit for reported gains ambiguous. A fifth exploratory gap concerns temporal drift: Barbieri et al.~\citep{barbieri2018temporal_emoji} motivate the question, but existing corpora lack the timestamp stratification needed to isolate genuine drift from platform and register effects. Our study targets all five gaps within a single pipeline on a shared corpus.
+\section{Research Questions and Hypotheses Formulation}
+\label{section:research_questions_hypotheses}
+
+Given the gaps above, we frame five research questions covering structure, function, classification, semantic alignment, and irony. Each is paired with a falsifiable hypothesis that the Discussion section revisits against the measured results. H3b and H4b carry the paper's two headline claims, that multimodal content rather than gating drives the sarcasm gain, and that topical stability and emotional consistency come apart.
+
+% \begin{itemize}
+%   \item \textbf{RQ1 (Structural).} Does emoji placement follow a regular pattern, and is one position preferred over the others?
+%   \begin{itemize}
+%     \item \textbf{H1a} Emojis appear most often at the end of sentences.
+%     \item \textbf{H1b} Emojis at the start and end of a sentence tend to express different sentiments.
+%     \item \textbf{H1c} Longer sentences place emojis more often at the end.\label{hypothesis:h1c}
+%   \end{itemize}
+
+%   \item \textbf{RQ2 (Functional role).} Do emojis act as decorative additions, or as genuine paralinguistic signals?
+%   \begin{itemize}
+%     \item \textbf{H2} End-placed emojis usually carry meaning rather than simply being decorative.
+%   \end{itemize}
+
+%   \item \textbf{RQ3 (Classification).} Do emoji and structure features improve sarcasm detection?
+%   \begin{itemize}
+%     \item \textbf{H3a} A model using text, emoji, and structure performs better than text only.
+%     \item \textbf{H3b} Gated fusion does not outperform simple concatenation.
+%   \end{itemize}
+
+%   \item \textbf{RQ4 (Sentiment alignment).}  Do emojis form clear sentiment groups, and does that match emotional consistency?
+%   \begin{itemize}
+%     \item \textbf{H4a} Tweets with the same emoji are more semantically similar to each other than to tweets with different emojis.
+%     \item \textbf{H4b} Emoji topical stability does not strongly predict sentiment consistency.
+%   \end{itemize}
+
+%   \item \textbf{RQ5 (Sarcasm and irony).} Do emoji-text sentiment mismatches relate to sarcasm?
+%   \begin{itemize}
+%     \item \textbf{H5} Sarcastic tweets show lower emoji-text sentiment alignment than non-sarcastic tweets.
+%   \end{itemize}
+% \end{itemize}
+
+\begin{itemize}[noitemsep, topsep=0pt, partopsep=0pt, parsep=0pt, leftmargin=*]
+  \item \textbf{RQ1 (Structural)} Does emoji placement follow a regular pattern, and is one position preferred over the others?
+  \begin{itemize}[noitemsep, topsep=0pt, parsep=0pt]
+    \item \textbf{H1a} Emojis appear most often at the end of sentences.
+    \item \textbf{H1b} Emojis at the start and end of a sentence tend to express different sentiments.
+    \item \textbf{H1c} Longer sentences place emojis more often at the end.\label{hypothesis:h1c}
+  \end{itemize}
+
+  \item \textbf{RQ2 (Functional role)} Do emojis act as decorative additions, or as genuine paralinguistic signals?
+  \begin{itemize}[noitemsep, topsep=0pt, parsep=0pt]
+    \item \textbf{H2} End-placed emojis usually carry meaning rather than simply being decorative.
+  \end{itemize}
+
+  \item \textbf{RQ3 (Classification)} Do emoji and structure features improve sarcasm detection?
+  \begin{itemize}[noitemsep, topsep=0pt, parsep=0pt]
+    \item \textbf{H3a} A model using text, emoji, and structure performs better than text only.
+    \item \textbf{H3b} Gated fusion does not outperform simple concatenation.
+  \end{itemize}
+
+  \item \textbf{RQ4 (Sentiment alignment)}  Do emojis form clear sentiment groups, and does that match emotional consistency?
+  \begin{itemize}[noitemsep, topsep=0pt, parsep=0pt]
+    \item \textbf{H4a} Tweets with the same emoji are more semantically similar to each other than to tweets with different emojis.
+    \item \textbf{H4b} Emoji topical stability does not strongly predict sentiment consistency.
+  \end{itemize}
+
+  \item \textbf{RQ5 (Sarcasm and irony)} Do emoji-text sentiment mismatches relate to sarcasm?
+  \begin{itemize}[noitemsep, topsep=0pt, parsep=0pt]
+    \item \textbf{H5} Sarcastic tweets show lower emoji-text sentiment alignment than non-sarcastic tweets.
+  \end{itemize}
+\end{itemize}
+
+
+Alongside these confirmatory hypotheses we keep an exploratory question on temporal drift. Because the BlueSky 2026 corpus is small and register confounded, we only ask whether a large share of shared emojis move beyond an instability threshold between periods, without reading a positive answer as evidence of genuine drift.
+
+
+%% ===================================================================
+\section{Dataset}
+%% ===================================================================
+
+% \paragraph{Primary corpus: ESD.}
+Our primary corpus is the Emoji Sarcasm Dataset (ESD) introduced by Subramanian et al.~\cite{exploitingEmojis2019}, containing English-language social media posts from Twitter and Facebook, each with at least one emoji and a binary sarcasm label. Table~\ref{tab:esd-stats} summarises the corpus.
+
+\begin{table}[h!]
+\centering
+\caption{ESD corpus statistics by platform.}
+\label{tab:esd-stats}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Platform} & \textbf{Posts} & \textbf{Sarcastic} & \textbf{Sarcasm rate} \\
+\midrule
+Twitter   & 16{,}859 & 6{,}592  & 39.1\% \\
+Facebook  & 5{,}471  & 2{,}668  & 48.8\% \\
+\midrule
+\textbf{Full ESD} & \textbf{22{,}330} & \textbf{9{,}260} & 41.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The placement and semantic stability analyses (Sections~\ref{sec:placement} and~\ref{sec:semantic}) use the Twitter partition after English and emoji filtering (16,587 $\rightarrow$ 16,575 $\rightarrow$ 15,569 posts for the modelled 62-emoji subset). The top five emojis account for approximately 60\% of all emoji occurrences, with \emph{face with tears of joy} appearing in 29.4\% of tweets. The sarcasm detection module (Section~\ref{sec:gema}) uses the full ESD (22,330 posts) to maximise training data.
+
+% \paragraph{Supplementary corpus: BlueSky.}
+To support an exploratory temporal comparison, we scraped posts from BlueSky in February and March 2026 using the AT Protocol (\texttt{atproto} Python library). Two strategies were employed: (i)~a general-purpose crawl querying common English stop words to obtain a broad sample, and (ii)~a targeted crawl retrieving posts containing \texttt{\#sarcasm} along with their parent context. All posts were annotated using the \texttt{cardiffnlp/twitter-roberta-base-irony} model; only predictions with confidence above 80\% were retained, yielding 1,570 labelled posts.
+
+
+%% ===================================================================
+\section{Methodology}
+%% ===================================================================
+
+All modules share a two-stage preprocessing convention: (1)~text normalisation yields a clean, emoji-free text field, and (2)~emoji normalisation produces a canonical emoji list from the raw input. Keeping these stages separate ensures that embeddings and sentiment scores are never contaminated by emoji characters. Figure~\ref{fig:pipeline} shows the full data flow.
+
+
+\subsection{Data preprocessing}
+\label{sec:preprocessing}
+
+Each document is lowercased; URLs (\texttt{https?://\textbackslash S+}), @-mentions, and hashtag symbols are removed (retaining the underlying word). Unicode emoji are replaced with whitespace and runs of whitespace collapsed. The resulting \texttt{clean\_text} field is the sole input to all downstream NLP components. Tweets are retained only if $>$85\% of their alphabetic characters are ASCII, reducing the ESD from 16{,}859 to 16{,}587 tweets.
+
+Emoji normalisation operates on the \emph{raw} text and All emoji characters are extracted via the \texttt{emoji} library~\citep{python_emoji}. Fitzpatrick skin-tone modifiers and Variation Selector-16 are stripped so that presentation variants collapse to a single canonical form. The result is an ordered sequence preserving repetitions.
+
+For emoji-level analyses a minimum-frequency threshold of $n \geq 15$ is applied, reducing 641 unique emojis to 62 and covering 15{,}569 of the 16{,}575 post-filter tweets. Sarcasm classification uses stratified five-fold cross-validation (\texttt{random\_state=42}, 80/20 split); the word-embedding vocabulary is built from training-fold tokens only to prevent lexical leakage.
+
+
+\subsection*{Module 1: Emoji placement analysis}
+\label{sec:placement}
+
+Each emoji is classified as \emph{start}, \emph{middle}, or \emph{end} based on its relative position within the tweet, using the \texttt{emoji} library~\citep{python_emoji} for identification and NLTK~\citep{BirdLoperKlein2009} for sentence segmentation and POS tagging. VADER~\citep{hutto2014vader} is the primary sentiment scorer, with TextBlob as a cross-check; both operate on the emoji-free \texttt{clean\_text}. In lieu of eye-tracking data, word count preceding the first emoji serves as a reading-load proxy, following the hypothesis that longer preceding context raises integrative processing demands.
+
+Statistical association between placement and sarcasm label is assessed via chi-square tests on (position $\times$ sarcasm) and (position $\times$ VADER label) contingency tables, with Cram\'{e}r's~V as effect size.
+
+
+\subsection*{Module 2: Emoji--text semantic relationship}
+\label{sec:semantic}
+
+The central question here is whether a given emoji consistently co-occurs with topically coherent language, a property we term \emph{semantic stability}. Sentence embeddings are obtained from \texttt{all-MiniLM-L6-v2}~\cite{reimers2019sbert} (384-d, computed on emoji-free text). For each of the 62 emoji classes, within-class pairwise cosine similarity is contrasted with between-class similarity (random tweets from other classes); the difference, which we call the \emph{stability delta}, is used to rank emoji coherency. Per-emoji sarcasm rate and the cosine distance between sarcastic and non-sarcastic embedding centroids are also recorded.
+
+Three extensions complement this core metric. (i)~Gaussian Mixture Models ($k{=}1$--$5$, selected by BIC) test whether each emoji's embedding distribution is unimodal or multimodal. (ii)~We validate stability delta against the Novak et al.\ sentiment lexicon~\cite{kraljevnovak2015} (loaded via \texttt{emosent-py}), computing Spearman correlations with both Novak sentiment score and variance. (iii)~Binary polarity alignment (VADER text polarity vs.\ Novak emoji polarity) is split by sarcasm label to test whether sarcastic tweets show lower alignment.
+
+
+\subsection*{Module 3: Sarcasm detection via GEMA}
+\label{sec:gema}
+
+The Gated Emoji-aware Multimodal Attention (GEMA) architecture fuses text, emoji, and structural signals for binary sarcasm detection, drawing on multimodal fusion and attention mechanisms~\cite{exploitingEmojis2019, Sukhavasi2024, Grover2026, Schifanella2016}. Figure~\ref{fig:architecture} illustrates the three-branch pipeline.
+
+\begin{figure}[htbp]
+ 
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\captionsetup{font=small}
+\begin{subfigure}[b]{0.48\textwidth}
+ \centering
+\includegraphics[width=\linewidth]{pipeline.pdf}
+\caption{Affect pipeline data flow. Text normalisation and emoji normalisation are applied separately; all downstream NLP components consume the emoji-free \texttt{clean\_text} field.}
+\label{fig:pipeline}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+\centering
+\includegraphics[width=\linewidth]{gema_architecture.pdf}
+\caption{GEMA architecture. Three branches (text, emoji, structural) are fused via learned sigmoid gates before classification.}
+\label{fig:architecture}
+\end{subfigure}
+\label{fig:emoji_placement_analysis}
+\end{figure}
+
+
+% \paragraph{Feature engineering.}
+Features are drawn from three sources. On the text side, word-level tokens are encoded as 128-dimensional learnable embeddings, with out-of-vocabulary tokens mapped to \texttt{<UNK>} and sequences padded or truncated to 64 tokens. Each word embedding is concatenated with the frozen 768-dimensional BERT \texttt{[CLS]} representation of the full tweet, which provides contextual grounding without adding trainable parameters. For emojis, we construct a compact descriptor $\mathbf{e} \in \mathbb{R}^{3}$ consisting of the mean Novak sentiment score in $[-1, +1]$, the normalised emoji count (capped at 10), and the normalised unique emoji count. Finally, the structural branch assembles $\mathbf{s} \in \mathbb{R}^{11}$ from surface-level and cross-modal cues: VADER compound score, polarity mismatch $|\text{text\_compound} - \text{emoji\_sentiment}|$, capitalisation ratio, punctuation density, normalised post length, five emoji positional flags (message-final, sentence-final, sentence-initial, mid-sentence, standalone), and per-emoji centroid distance between sarcastic and non-sarcastic embedding clusters.
+
+% \paragraph{Text branch.}
+A two-layer bidirectional GRU (64 units/direction) processes the concatenated embeddings. Bahdanau additive attention~\cite{bahdanau2015neural} yields a 128-d context vector:
+\begin{align}
+  \alpha_t &= \operatorname{softmax}\!\bigl(\mathbf{v}^\top \tanh(\mathbf{W}_a \mathbf{h}_t)\bigr), \label{eq:attn_score} \\
+  \mathbf{c} &= \textstyle\sum_{t=1}^{T} \alpha_t\,\mathbf{h}_t, \label{eq:context}
+\end{align}
+focusing on the most sarcasm-relevant time steps. Bidirectionality is important because sarcasm cues can appear before or after the target phrase.
+% \paragraph{Emoji and structural branches.}
+Both use two-layer MLPs (ReLU, dropout $p{=}0.3$) mapping to 32-d representations, keeping the low-dimensional emoji signal from dominating the text branch.
+% \paragraph{Gated fusion and classification.}
+Branch outputs are concatenated into $\mathbf{f} = [\mathbf{t}\,\|\,\mathbf{e}'\,\|\,\mathbf{s}'] \in \mathbb{R}^{192}$. Three sigmoid gates, each conditioned on the full $\mathbf{f}$, learn to amplify or suppress each branch:
+\begin{equation}
+  g_t = \sigma(\mathbf{W}_t\,\mathbf{f}),\quad
+  g_e = \sigma(\mathbf{W}_e\,\mathbf{f}),\quad
+  g_s = \sigma(\mathbf{W}_s\,\mathbf{f}).
+  \label{eq:gates}
+\end{equation}
+Conditioning on the joint representation lets the gates, e.g., up-weight emoji when text polarity is ambiguous. A two-layer head maps the gated vector to a sarcasm prediction. Training uses a multi-task objective: focal loss ($\alpha{=}0.4$, $\gamma{=}2$) for sarcasm (primary) and cross-entropy for three-class sentiment (auxiliary), weighted $0.7/0.3$.
+%% ===================================================================
+\section{Results}
+%% ===================================================================
+In this section we present the results we got, grouped by the research question answered. 
+
+\subsection{Emoji placement}
+
+% \paragraph{Placement distribution}:
+Studying emoji placement resulted in some interesting findings.
+Emojis in the ESD corpus partition into 58.3\% end, 28.5\% middle, and 13.2\% start, establishing end-placement as the preferential default. This is consistent with the view that emojis function as affective punctuation, added after the propositional content has been stated. Figure~\ref{fig:violin_plot} shows that substitutive emojis produce more polarised VADER distributions than additive ones across all three positions.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{0.4\textwidth}
+    \centering
+    \includegraphics[width=\linewidth, height=10cm, keepaspectratio]{graphs/emoji_placement/violin_plot.png}
+    \caption{VADER compound score distributions by emoji position and role.}
+    \label{fig:violin_plot}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.5\textwidth}
+    \centering
+    \includegraphics[width=\linewidth, height=6cm, keepaspectratio]{graphs/emoji_placement/heatmap.png}
+    \caption{Mean VADER compound for the top 20 emojis across positional contexts.}
+    \label{fig:heatmap}
+\end{subfigure}\hfill
+\caption{Violin plot and heatmap of the VADER emoji-placement analysis.}
+\label{fig:emoji_placement_analysis}
+\end{figure}
+
+% \paragraph{Sentiment gradient.}
+The emotional element exhibits a clean and monotonic gradient in both sentiment models (Table~\ref{table:gradient_emoji_placement}). VADER scores the end-placement group as marginally negative ($-0.018$), a register contrary to the strongly positive start group ($+0.254$). TextBlob corroborates this direction, though with a more compact gap. The end-placement group being both the largest and the most negative provides preliminary corpus-level evidence that trailing emojis are disproportionately associated with irony or sarcasm. Start-placed emojis accompany genuinely positive text, signalling a preclude to emotional context.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ccc}
+\hline
+\textbf{Position} & \textbf{VADER} & \textbf{TextBlob} \\ \hline
+Start             & +0.254         & +0.190            \\
+Middle            & +0.053         & +0.116            \\
+End               & $-$0.018       & +0.032            \\ \hline
+\end{tabular}
+\caption{Mean sentiment scores by emoji position (VADER and TextBlob).}
+\label{table:gradient_emoji_placement}
+\end{table}
+
+% \paragraph{Reading load and complexity.}
+The reading load proxy, determined by word counts before the first emoji behave as predicted: start-placed emojis are preceded by 1.78 words on average, middle-placed by 8.47, and end-placed by 10.95. The gap between middle and end placements is the most informative: end-positioned emojis follow a nearly complete thought of approximately 11 words, meaning readers process the cognitive content before the emotional feeling. Middle-positioned emojis interrupt an ongoing sentence, serving as more of an in-line emotional commentary.
+
+Complex punctuation rates produce an unexpected result, rejecting Hypothesis (\ref{hypothesis:h1c}). Start-placed tweets show 31.9\% complex punctuation, middle 18.6\%, and end only 4.2\%. Tweets beginning with an emoji are roughly eight times more likely to contain complex punctuation than those ending with one. One way to read this is structurally: writers who begin with an emoji treat it as a kind of anchor, before building out a more complex sentence around it. Another possibility is that the complex punctuation signals ironic layering, where the emoji sets the ``vibe'' so the audience knows not to take every word literally.
+
+% \paragraph{Substitutive function.}
+End-placed emojis are 91.6\% substitutive, middle 81.7\%, and start 76.5\%. End-placed emojis are almost universally substitutive, aligning with the view that they replace a concluding sentiment word, while start-placed emojis show more of an additive usage. Figure~\ref{fig:heatmap} illustrates this at the token level, showing that individual emojis exhibit marked emotional shifts depending on their position. Where an emoji sits matters just as much as what emoji it is.
+
+% \paragraph{Statistical tests.}
+We performed two statistical tests to help support our claims. Chi-square tests confirm that position and sarcasm label are associated ($\chi^2 = 5218.1$, $p < 10^{-5}$, Cram\'{e}r's V $= 0.561$), as are position and VADER label ($\chi^2 = 1021.4$, $p < 10^{-5}$, Cram\'{e}r's V $= 0.175$). 
+% The sarcasm rates by position are striking: 75.1\% for start, 61.8\% for middle, and 18.1\% for end. 
+A Mann-Kendall trend test on VADER compound sorted by reading load yields $\tau = -0.039$, $p < 0.001$, indicating a weak but statistically reliable negative monotonic trend: longer preceding text associates with slightly more negative sentiment.
+
+
+\subsection{Semantic relationship}
+\label{sec:semantic-results}
+
+We evaluate whether emojis co-occur with semantically coherent textual contexts using the stability delta metric. The analysis covers 16,575 tweets with 384-dimensional sentence embeddings. Across 62 emojis, stability varies considerably, indicating that not all emojis are used in semantically consistent ways.
+
+Table~\ref{tab:stability} contains examples of high- and low-stability emojis. High stability emojis, including \textit{collision} with $\delta = 0.237$, \textit{fire} with $\delta = 0.192$, have a significant difference between within-class and between-class similarities, and therefore, they are often used in a particular context. Low stability emojis, which include popular emojis \textit{face with tears of joy} and \textit{confused face}, have a low value of delta, because of their use in various situations. Only one emoji (\textit{angry face}), for which $\delta < 0$, is more dissimilar to texts with this emoji than texts with other emojis.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+\textbf{Emoji (description)} & \textbf{Within} & \textbf{Between} & \textbf{Delta} \\
+\midrule
+Collision & 0.4087 & 0.1719 & 0.2368 \\
+Fire & 0.3322 & 0.1402 & 0.1920 \\
+Backhand index pointing down & 0.3045 & 0.1518 & 0.1526 \\
+\midrule
+Astonished face & 0.0205 & -- & 0.0205 \\
+Loudly crying face & 0.0187 & -- & 0.0187 \\
+Face with tears of joy & 0.0110 & -- & 0.0110 \\
+Angry face & -- & -- & $-$0.0026 \\
+\bottomrule
+\end{tabular}
+\caption{Top and bottom emojis ranked by semantic stability (delta). Within and between refer to mean pairwise cosine similarity within and across emoji classes.}
+\label{tab:stability}
+\end{table}
+
+% \paragraph{GMM cluster analysis.}
+Gaussian Mixture Models fitted per emoji show that 49 of 62 emojis are unimodal ($k = 1$), while 13 are multimodal. A weak but statistically significant negative Spearman correlation exists between optimal cluster count and stability ($\rho = -0.294$, $p = 0.020$), indicating that emojis with more diverse semantic usages tend to have lower coherence.
+
+% \paragraph{Sarcastic vs.\ non-sarcastic separation.}
+For 44 emojis appearing in both sarcastic and non-sarcastic contexts, the mean cosine distance between sarcastic and non-sarcastic centroids is 0.575, indicating substantial semantic divergence. Sarcasm correlates with changing semantics even when the same emoji is used.
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{umap_full.png}
+    \caption{UMAP of emoji centroids}
+    \label{fig:umap_full}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{umap_sarcasm_overlay.png}
+    \caption{Sarcastic vs.\ non-sarcastic}
+    \label{fig:umap_sarcasm}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.34\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{stability_vs_spread.png}
+    \caption{Stability vs.\ cluster spread}
+    \label{fig:stability_spread}
+\end{subfigure}
+\caption{UMAP visualisations and embedding analysis of emoji-text semantic relationships. (a) shows partial clustering by semantic similarity; (b) demonstrates separation between sarcastic and non-sarcastic tweets; (c) shows a moderate negative relationship ($r = -0.476$) between stability and spatial spread.}
+\label{fig:combined}
+\end{figure*}
+
+
+% \paragraph{External validation against the Novak lexicon.}
+
+To test whether our embedding-derived stability metric captures something real about emoji semantics, we validate against the independently constructed Novak et al.\ emoji sentiment lexicon~\cite{kraljevnovak2015}, which was built from 1.6 million tweets labelled by 83 human annotators. Using \texttt{emosent-py}, we match 59 of our 62 emojis to the Novak lexicon and compute four Spearman correlations (Table~\ref{tab:novak}).
+
+% \begin{table}[h]
+% \centering
+% \small
+% \caption{Spearman correlations between embedding-derived metrics and Novak lexicon properties ($n = 59$ emojis). $^{**}p < 0.01$, $^{*}p < 0.05$.}
+% \label{tab:novak}
+% \begin{tabular}{lcc}
+% \toprule
+% \textbf{Correlation} & $\rho$ & $p$ \\
+% \midrule
+% Stability delta vs.\ Novak sentiment & $+0.408^{**}$ & 0.001 \\
+% Stability delta vs.\ Novak variance & $+0.361^{**}$ & 0.005 \\
+% Sarcasm rate vs.\ Novak $p(\text{neg})$ & $-0.286^{*}$ & 0.028 \\
+% Sarcasm rate vs.\ Novak sentiment & $+0.291^{*}$ & 0.026 \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+\begin{table}[h]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\small
+\captionof{table}{Spearman correlations between embedding-derived metrics and Novak lexicon properties ($n = 59$ emojis). $^{**}p < 0.01$, $^{*}p < 0.05$.}
+\label{tab:novak}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Correlation} & $\rho$ & $p$ \\
+\midrule
+Stability delta vs.\ Novak sentiment & $+0.408^{**}$ & 0.001 \\
+Stability delta vs.\ Novak variance & $+0.361^{**}$ & 0.005 \\
+Sarcasm rate vs.\ Novak $p(\text{neg})$ & $-0.286^{*}$ & 0.028 \\
+Sarcasm rate vs.\ Novak sentiment & $+0.291^{*}$ & 0.026 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\small
+\captionof{table}{Binary text-emoji polarity alignment rates.}
+\label{tab:alignment}
+\begin{tabular}{lrc}
+\toprule
+\textbf{Group} & $n$ & \textbf{Alignment} \\
+\midrule
+Overall & 15{,}398 & 58.9\% \\
+Sarcastic tweets & 5{,}267 & 55.3\% \\
+Non-sarcastic tweets & 10{,}131 & 60.8\% \\
+\midrule
+Gap (non-sarc $-$ sarc) & & +5.5 pp \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+The first correlation ($\rho = +0.408$, $p = 0.001$) shows that stable emojis tend to be positive in the Novak lexicon: emojis used in consistent topical contexts tend to carry positive sentiment. The second correlation ($\rho = +0.361$, $p = 0.005$) is the most unexpected finding. Intuitively, one would expect that emojis with high topical coherence would also have consistent (low-variance) emotional valence. Instead, the data show the opposite: emojis that appear in tightly clustered semantic contexts have \emph{more} polarised crowd-sourced sentiment, not less. Topical focus and emotional consistency are independent dimensions. This result has practical implications: models that assume sentiment consistency given topical coherence will misclassify context-dependent emojis, and single-vector sentiment lexicons lose this distinction.
+
+The sarcasm correlations ($\rho = -0.286$, $\rho = +0.291$) confirm that emojis associated with sarcasm tend to be positive-leaning in Novak and have lower negativity fractions. This is consistent with the pragmatics of sarcasm: sarcastic speakers often use ostensibly positive emojis to mark ironic intent.
+% \paragraph{Text-emoji polarity alignment.}
+We compute binary polarity alignment between VADER sentiment (on emoji-free text) and Novak emoji sentiment, classifying both as positive ($> 0$) or non-positive ($\leq 0$). Table~\ref{tab:alignment} reports the results.
+
+% \begin{table}[h]
+% \centering
+% \small
+% \caption{Binary text-emoji polarity alignment rates.}
+% \label{tab:alignment}
+% \begin{tabular}{lrc}
+% \toprule
+% \textbf{Group} & $n$ & \textbf{Alignment} \\
+% \midrule
+% Overall & 15{,}398 & 58.9\% \\
+% Sarcastic tweets & 5{,}267 & 55.3\% \\
+% Non-sarcastic tweets & 10{,}131 & 60.8\% \\
+% \midrule
+% Gap (non-sarc $-$ sarc) & & +5.5 pp \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+The overall alignment is 58.9\%, only marginally above chance. The gap between sarcastic and non-sarcastic tweets is 5.5 percentage points. Simple polarity mismatch is not a strong global sarcasm signal in this dataset, though it may vary by emoji: per-emoji alignment ranges from 26\% (e.g., \textit{tongue out}) to 86\% (e.g., \textit{red heart}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width= 0.75\linewidth]{findings_scatter.png}
+\caption{Scatter plots with OLS trend lines. Left: stability delta vs.\ Novak sentiment ($\rho = +0.408$). Right: sarcasm rate vs.\ Novak sentiment ($\rho = +0.291$).}
+\label{fig:findings_scatter}
+\end{figure}
+
+
+\subsection{Sarcasm detection}
+
+All four configurations are evaluated using five-fold stratified cross-validation on the full ESD ($n = 22{,}330$). Table~\ref{tab:main-results} presents the main results.
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Five-fold CV performance across ablation configurations ($n = 22{,}330$; mean $\pm$ std). Bold indicates best mean per metric. Precision and recall refer to the sarcastic class.}
+\label{tab:main-results}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Configuration} & \textbf{Acc.} & \textbf{F1-Mac.} & \textbf{F1-Sarc.}
+  & \textbf{Prec.} & \textbf{Rec.} & \textbf{AUC} & \textbf{MCC} & \textbf{Pass} \\
+\midrule
+Text-only (BiGRU)
+  & .873{\scriptsize$\pm$.006} & .863{\scriptsize$\pm$.006} & .825{\scriptsize$\pm$.008}
+  & \textbf{.964}{\scriptsize$\pm$.025} & .722{\scriptsize$\pm$.017} & .894{\scriptsize$\pm$.011}
+  & .748{\scriptsize$\pm$.013} & 6/6 \\
+Emoji-only
+  & .753{\scriptsize$\pm$.015} & .743{\scriptsize$\pm$.012} & .692{\scriptsize$\pm$.008}
+  & .719{\scriptsize$\pm$.035} & .669{\scriptsize$\pm$.019} & .837{\scriptsize$\pm$.013}
+  & .488{\scriptsize$\pm$.027} & 3/6 \\
+No-gate (concat)
+  & .878{\scriptsize$\pm$.006} & .871{\scriptsize$\pm$.006} & .841{\scriptsize$\pm$.008}
+  & .915{\scriptsize$\pm$.027} & .779{\scriptsize$\pm$.025} & .947{\scriptsize$\pm$.004}
+  & .750{\scriptsize$\pm$.012} & 6/6 \\
+\textbf{Full GEMA}
+  & \textbf{.879}{\scriptsize$\pm$.007} & \textbf{.872}{\scriptsize$\pm$.007} & \textbf{.842}{\scriptsize$\pm$.010}
+  & .917{\scriptsize$\pm$.029} & \textbf{.780}{\scriptsize$\pm$.028} & \textbf{.946}{\scriptsize$\pm$.006}
+  & \textbf{.752}{\scriptsize$\pm$.015} & \textbf{6/6} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Full GEMA delivers the strongest performance across nearly all metrics: F1-macro of $0.872 \pm 0.007$, F1-sarcasm of $0.842 \pm 0.010$, and MCC of $0.752 \pm 0.015$, alongside an AUC of $0.946 \pm 0.006$. Emoji-only fails three of six pre-defined thresholds, while all other configurations pass all six.
+
+An important pattern emerges when comparing contributions. Text-only becomes strong on the full 22,330 samples (F1-macro $0.863$, AUC $0.894$), while emoji-only drops to 3/6 threshold compliance. This happens because text embeddings are data-hungry: with limited samples, hand-crafted emoji features are more informative, but as sample size grows, the model learns text representations that outperform fixed features. Table~\ref{tab:confusion} decomposes the error patterns.
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Confusion matrix statistics aggregated across five folds ($n = 22{,}330$).}
+\label{tab:confusion}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Configuration} & \textbf{TP} & \textbf{TN} & \textbf{FP} & \textbf{FN}
+  & \textbf{TPR} & \textbf{TNR} & \textbf{FPR} & \textbf{FNR} \\
+\midrule
+Text-only          & 6{,}688 & \textbf{12{,}814} & \textbf{256} & 2{,}572 & 0.722 & \textbf{0.980} & \textbf{0.020} & 0.278 \\
+Emoji-only         & 6{,}199 & 10{,}611 & 2{,}459 & 3{,}061 & 0.669 & 0.812 & 0.188 & 0.331 \\
+No-gate            & 7{,}215 & 12{,}389 & 681 & 2{,}045 & 0.779 & 0.948 & 0.052 & 0.221 \\
+\textbf{Full GEMA} & \textbf{7{,}220} & 12{,}403 & 667 & \textbf{2{,}040}
+  & \textbf{0.780} & 0.949 & 0.051 & \textbf{0.220} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The confusion matrices reveal complementary failure modes. Text-only achieves high specificity (TNR $= 0.980$) but conservative sensitivity (TPR $= 0.722$), showing reluctance to predict sarcasm. Emoji-only has the highest total error rate. Full GEMA minimises false negatives (2,040) and maximises recall (0.780), indicating superior sensitivity to sarcastic instances. No-gate and full GEMA achieve nearly identical results, confirming that the performance gain derives from multimodal complementarity (the combination of text, emoji, and structural signals) rather than the gating mechanism itself. Paired $t$-tests across folds show that full GEMA does not significantly differ from no-gate (F1-macro: $\Delta = +0.001$, $p = 0.73$), while the improvement over text-only is significant ($p = 0.004$ for F1-macro, $p < 0.001$ for AUC).
+
+% \paragraph{Comparison with Subramanian et al.}
+% Subramanian et al.
+When compared to the work by
+~\cite{exploitingEmojis2019} report 97.1\% accuracy on Facebook and 99.1\% on Twitter using pretrained GloVe-300d and emoji2vec with a BiGRU, evaluated via a single 60/20/20 split. Our 87.9\% accuracy under five-fold CV on the combined ESD is not directly comparable given protocol differences. Three factors account for the gap: (1) five-fold CV provides more conservative but more reliable estimates than a single split; (2) GEMA learns 128-dimensional embeddings from scratch rather than initialising from GloVe-300d; (3) emoji features are three scalar values rather than dense emoji2vec embeddings. A fair comparison would require matching evaluation protocols, which we leave as future work.
+
+
+\subsection{Exploratory temporal analysis}
+\label{sec:temporal-results}
+
+As an exploratory extension, we compare emoji sentiment between the ESD Twitter corpus (Period 1, historical) and our BlueSky corpus (Period 2, contemporary). Of 637 and 151 unique emojis respectively, 113 appear in both periods. After frequency filtering, 60 emojis are retained. Of these, 51 (85\%) exceed the instability threshold ($\Delta_e > 0.05$). However, all 51 carry a low-confidence flag: per-emoji Period 2 estimates rest on very few observations given the 65-fold size imbalance between periods ($n = 16{,}575$ vs.\ $n = 253$ emoji-containing posts). Reported drift magnitudes are therefore likely inflated by sampling variance. The most stable emojis (\textit{shrug}, \textit{skull}, \textit{folded hands}, \textit{tears of joy}) are among the highest-frequency symbols in Period 1, suggesting that semantic stability correlates with usage volume.
+
+LDA topic modelling ($K = 10$) confirms that the two corpora occupy distinct pragmatic registers: Period 2 is dominated by explicit sarcasm-labelling hashtags, a register difference that could drive much of the apparent drift independently of any genuine temporal shift. A rigorous temporal analysis would require a timestamp-stratified corpus from a single platform over multiple years.
+
+
+%% ===================================================================
+\section{Discussion and Limitations}
+%% ===================================================================
+
+The results across all modules point toward a central finding: emojis function as structured paralinguistic signals rather than arbitrary embellishments, but their contribution to meaning is more context-dependent than most existing representational approaches assume.
+
+% \paragraph{Placement is systematic and communicatively motivated.}
+End-placement systematically dominates at 58.3\%, with a clear sentiment gradient from positive (start, VADER +0.254) to marginally negative (end, VADER $-0.018$). Reading load analysis corroborates this: end-placed emojis follow an average of 10.95 words, meaning readers encounter the proposition before the affective signal. The substitutive classification (91.6\% for end-placed) confirms that trailing emojis replace, rather than decorate, a concluding sentiment word. Chi-square tests show that position and sarcasm label are associated with a medium effect size (Cram\'{e}r's V $= 0.561$). These results answer RQ1 and RQ2: placement is systematic, and emojis function as genuine paralinguistic signals with measurable structural effects.
+
+% \paragraph{Semantic clustering and emotional consistency are independent.}
+This study's most unexpected finding and probably our primary contribution is that semantic clustering and emotional consistency are independent. The stability delta metric captures genuine semantic clustering: high-stability emojis like \textit{collision} and \textit{fire} co-occur with tightly coherent textual contexts. When we validated this metric against the independently constructed Novak et al.\ lexicon \cite{novak2015emojisentiment}, we found that stable emojis carry \emph{more} polarised crowd-sourced sentiment ($\rho = +0.361$, $p = 0.005$), not less. The natural assumption would be that topical coherence implies emotional consistency, but the data say otherwise. One possible explanation is that emojis with focused topical use tend to appear in emotionally charged contexts (strong positive or strong negative), producing high variance in crowd-sourced annotations even though the topic is consistent. This decoupling of topical and emotional dimensions has practical implications: single-vector emoji sentiment representations collapse these two axes into one, and models that assume sentiment consistency given topical coherence will misclassify context-dependent emojis. This addresses RQ4 by showing that semantic clustering is real but does not predict emotional uniformity.
+
+% \paragraph{Polarity alignment does not distinguish sarcasm globally.}
+Text-emoji binary alignment is 58.9\% overall, only marginally above chance. The gap between sarcastic (55.3\%) and non-sarcastic (60.8\%) tweets is just 5.5 percentage points. Simple polarity mismatch is not a strong global sarcasm signal in this corpus, though per-emoji alignment varies widely (26\% to 86\%). This partly addresses RQ5: while polarity mismatch exists, it is not the primary driver of sarcasm detection.
+% at the corpus level.
+
+We see that multimodal fusion helps, but architecture matters less than combination.
+GEMA achieves a statistically significant AUC improvement of 0.052 over text-only ($p < 0.001$), confirming that emoji and structural features carry information that text alone misses (RQ3). However, the gating mechanism doesn't add much value over naive concatenation ($p = 0.73$). 
+% The gain comes from multimodal complementarity. 
+% For practitioners, the implication is that combining text, emoji, and structural signals improves sarcasm detection, but 
+A simple concatenation baseline is nearly as effective as a more complex gated architecture.
+
+% \paragraph{Temporal findings remain exploratory.}
+
+\subsection{Limitations}
+Several methodological constraints exist and should be noted. Firstly, the text branch learns 128-dimensional embeddings from scratch rather than initialising from pretrained vectors such as GloVe-300d, which limits representational capacity. Ac more complete project should integrate pretrained embeddings to close the remaining gap with the Subramanian et al.\ baseline \cite{subramanian2019esd}. The emoji sentiment lookup, while covering 59 of 62 emojis via the Novak lexicon, still reduces emoji affect to a single scalar. Learned emoji2vec embeddings would provide a richer representation. Also, the study is restricted to English-language social media, and patterns may not generalise across languages or platforms. Additionally, early stopping is monitored on training-fold validation metrics, so the reported performance may be mildly optimistic. Finally, our analysis treats emojis independently of their sequence and repetition (e.g., three consecutive \textit{laughing face} emojis are reduced to a count), losing valuable information in the process. All classification results are reported as five-fold stratified cross-validation means with standard deviations to mitigate single-split optimism.
+
+
+%% ===================================================================
+\section{Conclusion}
+%% ===================================================================
+
+We have built a four-module pipeline to investigate how emojis function as paralinguistic signals in social media, examining placement patterns, semantic coherence, sarcasm detection, and cross-corpus meaning variation.
+
+Structurally, emoji placement is systematic: end-placement dominates (58.3\%) with a clear sentiment gradient from positive (start, VADER +0.254) to marginally negative (end, VADER $-0.018$), and substitutive classification rates increase from 76.5\% (start) to 91.6\% (end). Semantically, emojis cluster in specific topical contexts (collision $\delta = 0.237$, fire $\delta = 0.192$), but this clustering does not guarantee emotional consistency. Our central finding is that stability delta correlates positively with Novak sentiment variance ($\rho = 0.361$, $p = 0.005$), meaning that topically coherent emojis have \emph{more} polarised crowd-sourced sentiment, not less. This decoupling of topical and emotional dimensions challenges the implicit assumption in current representational approaches that contextual focus implies emotional stability.
+
+The GEMA sarcasm detector achieved ROC-AUC of $0.946 \pm 0.006$ via multimodal fusion, a 0.052 absolute improvement over the text-only BiGRU baseline ($0.894 \pm 0.011$, $p < 0.001$). The gating mechanism itself added no significant value over naive concatenation ($p = 0.73$); the gain comes from combining text, emoji, and structural modalities. Text-emoji polarity alignment turned out to be a weak global sarcasm signal (5.5 pp gap between classes), though it varies substantially by emoji. An exploratory cross-corpus comparison (ESD Twitter vs.\ BlueSky 2026) is consistent with the idea that emoji semantics vary between platforms and time periods, but cannot support quantitative claims about temporal drift given the corpus imbalances involved.
+
+Together, these results establish that emoji placement is systematic, that semantic clustering and emotional polarity are independent dimensions requiring separate representational pathways, and that multimodal fusion measurably improves sarcasm classification. The modular pipeline enables future work to refine any individual component (for example, integrating pretrained text embeddings, position-aware emoji representations, or timestamp-stratified temporal data) without rebuilding the system from scratch.
+
+
+\clearpage
+\appendix
+
+\section*{Data and code availability}
+The ESD dataset is publicly available from Subramanian et al.~\citep{exploitingEmojis2019}. The BlueSky supplementary corpus and all analysis code are available at \url{https://github.com/christofilojohn/Text-Analytics.git}. The BlueSky data is released subject to the BlueSky AT Protocol terms of service; no content beyond publicly accessible posts was collected.
+
+\section*{Ethics statement}
+All data analysed in this study were collected from publicly accessible posts on Twitter (via the ESD dataset) and BlueSky (via the public AT Protocol API). The BlueSky scrape was conducted in compliance with the platform's terms of service; only public posts were retrieved, and no private or restricted content was accessed. Usernames and identifiers have been stripped from the released dataset to prevent re-identification. As all data sources are public and anonymised, no formal IRB review was required under Trinity College Dublin's research ethics guidelines; a self-assessment confirmed low-risk classification. Sarcasm annotations are silver-standard labels produced by an automated classifier and do not involve human judgements about individual users.
+
+\section*{Contributions}
+
+\paragraph{Gauri Pethkar (Chair).}
+As Chair, I organised group meetings, coordinated availability, prepared agendas, and kept discussions focused on pipeline integration across the four modules. I acted as the primary point of contact between the group and the lecturer and ensured that module leads stayed aligned on shared preprocessing conventions, feature definitions, and the common ESD corpus. On the technical side, I co-led the sarcasm detection module (Section~\ref{sec:gema}) with Ioannis: I designed the Gated Emoji-aware Multimodal Attention (GEMA) architecture, implemented the three-branch pipeline (text BiGRU with Bahdanau attention, emoji MLP, structural MLP) and the gated fusion mechanism, set up the five-fold stratified cross-validation protocol, and ran the ablation comparing full GEMA, no-gate concatenation, text-only, and emoji-only configurations. I also drafted the Introduction, Research Questions and Hypotheses section, and the GEMA methodology and results write-ups, and coordinated the final structure of the paper.
+
+\paragraph{Ioannis Christofilogiannis (Verifier).}
+As Verifier, I ensured that the claims in the paper were supported by the corresponding code, that evaluation protocols were applied consistently across modules, and that citations, numerical results, and tables were accurate and reproducible. I co-led the sarcasm detection module (Section~\ref{sec:gema}) with Gauri: I contributed to feature engineering for the structural branch (polarity mismatch, positional flags, centroid distance), carried out paired $t$-tests across folds comparing full GEMA against the no-gate, text-only, and emoji-only baselines, and generated the confusion matrix statistics reported in Table~\ref{tab:confusion}. I also set up the shared code repository and data release on GitHub, and drafted the Discussion, Limitations, Data and Code Availability, and Ethics sections.
+
+\paragraph{Rohan James (Accountant).}
+As Accountant, I tracked the time each member spent on literature review, implementation, experiments, and writing, and flagged imbalances early so that workload could be rebalanced before deadlines. Technically, I led the emoji placement module (Section~\ref{sec:placement}): I implemented the start/middle/end classification using the \texttt{emoji} library and NLTK sentence segmentation, computed VADER and TextBlob sentiment gradients across positions, built the substitutive-vs-additive classifier, and ran the chi-square tests linking placement to sarcasm and VADER labels (including the Cram\'{e}r's V effect size and Mann--Kendall trend test). I produced the violin plot and heatmap in Figure~\ref{fig:emoji_placement_analysis} and drafted the placement sections of the Methodology and Results, including the reading-load analysis.
+
+\paragraph{Yuuv Jauhari (Ambassador).}
+As Ambassador, I coordinated with other groups working on adjacent text-analytics topics, exchanged ideas on sentence-embedding and sentiment-lexicon approaches, and brought back feedback that informed our semantic-stability design. Technically, I co-led the emoji--text semantic relationship module (Section~\ref{sec:semantic}) with Shreya: I implemented the sentence-embedding pipeline using \texttt{all-MiniLM-L6-v2}, computed the within-class and between-class pairwise cosine similarities and the stability delta metric for all 62 emojis, fitted the per-emoji Gaussian Mixture Models and performed BIC-based model selection, and produced the UMAP visualisations and the stability table (Table~\ref{tab:stability}). I also contributed to the data preprocessing pipeline (Section~\ref{sec:preprocessing}), in particular the emoji normalisation step that strips skin-tone modifiers and Variation Selector-16.
+
+\paragraph{Shreya Shah (Monitor).}
+As Monitor, I ensured that each member selected a unique set of literature for their module and that no references were duplicated in the review, maintained the shared reading list, and verified that weekly reading and writing commitments were met. Technically, I co-led the emoji--text semantic relationship module (Section~\ref{sec:semantic}) with Yuuv: I validated the stability delta metric against the Kralj Novak et al.\ sentiment lexicon via \texttt{emosent-py}, computed the Spearman correlations between stability and both Novak sentiment score and variance (yielding the $\rho = 0.361$, $p = 0.005$ finding that anchors the paper), and ran the binary polarity alignment analysis split by sarcasm label. I drafted the Literature Review and the semantic-module sections of the Methodology and Results, and compiled the bibliography.
+
+\paragraph{Mohammad Owais Khan (Recorder).}
+As Recorder, I kept the minutes of all group meetings, including discussion points, decisions, task allocations, and deadlines, and circulated them after each meeting so that absent members could catch up. Technically, I contributed the exploratory temporal analysis (Section~\ref{sec:temporal-results}): I scraped BlueSky posts in February and March 2026 via the AT Protocol using the \texttt{atproto} Python library (both the general stop-word crawl and the targeted \texttt{\#sarcasm} crawl), annotated the posts with the \texttt{cardiffnlp/twitter-roberta-base-irony} model using the 80\% confidence threshold, computed the per-emoji instability deltas between the ESD Twitter and BlueSky periods, and ran the LDA topic modelling ($K = 10$) used to characterise the register difference. I drafted the temporal subsection of the Dataset and Results, including the low-confidence caveats around the 65-fold size imbalance.
+
+\section*{Acknowledgements}
+We thank the lecturers and teaching assistants of the Text Analytics module at Trinity College Dublin for their guidance and feedback throughout the project. We are grateful to Subramanian et al.~\citep{exploitingEmojis2019} for making the Emoji Sarcasm Dataset publicly available, and to the maintainers of the open-source libraries that underpin our pipeline, including \texttt{sentence-transformers}, \texttt{NLTK}, VADER, \texttt{emosent-py}, the Python \texttt{emoji} library, and \texttt{atproto}. We also thank the BlueSky platform for supporting open access to public posts via the AT Protocol. Finally, we thank the other Text Analytics project groups for the exchanges that helped refine our research questions and hypotheses.
+
+\vspace{0.4cm}
+
+\noindent\textbf{Declaration.} We, the undersigned, confirm that this report is our own work and that all sources used have been properly acknowledged.
+
+\vspace{0.4cm}
+
+\noindent\textbf{Ioannis Christofilogiannis} \hfill Student ID: \underline{\hspace{2.5cm}} \\[0.3cm]
+\includegraphics[height=1.6cm]{signature_ioannis.jpeg} \\[0.1cm]
+\noindent\rule{6cm}{0.4pt}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Yuuv Jauhari} \hfill Student ID: \underline{\hspace{2.5cm}} \\[0.3cm]
+\includegraphics[height=1.6cm]{signature_yuuv.jpeg} \\[0.1cm]
+\noindent\rule{6cm}{0.4pt}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Rohan James} \hfill Student ID: \underline{\hspace{2.5cm}} \\[0.3cm]
+\includegraphics[height=1.6cm]{signature_rohan.jpeg} \\[0.1cm]
+\noindent\rule{6cm}{0.4pt}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Gauri Pethkar} \hfill Student ID: 25347626 \\[0.3cm]
+\includegraphics[height=1.9cm]{signature_gauri.jpeg} \\[0.1cm]
+\noindent\rule{6cm}{0.4pt}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Mohammad Owais Khan} \hfill Student ID: \underline{\hspace{2.5cm}} \\[0.3cm]
+\includegraphics[height=1.6cm]{signature_owais.jpeg} \\[0.1cm]
+\noindent\rule{6cm}{0.4pt}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Shreya Shah} \hfill Student ID: \underline{\hspace{2.5cm}} \\[0.3cm]
+\includegraphics[height=1.6cm]{signature_shreya.jpeg} \\[0.1cm]
+\noindent\rule{6cm}{0.4pt}
+
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+\end{document}

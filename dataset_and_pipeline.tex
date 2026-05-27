@@ -1,0 +1,1071 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Encoding & fonts ──────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ── Page geometry ─────────────────────────────────────────────────────────────
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+
+% ── Math ──────────────────────────────────────────────────────────────────────
+\usepackage{amsmath, amssymb, bm}
+
+% ── Tables ────────────────────────────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{longtable}
+
+% ── Graphics & colour ─────────────────────────────────────────────────────────
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+
+% ── Lists & code ──────────────────────────────────────────────────────────────
+\usepackage{enumitem}
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!8},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{orange!80!black},
+}
+
+% ── Hyperlinks ────────────────────────────────────────────────────────────────
+\usepackage[colorlinks=true,
+            linkcolor=blue!60!black,
+            citecolor=green!50!black,
+            urlcolor=blue!60!black]{hyperref}
+
+% ── Bibliography ──────────────────────────────────────────────────────────────
+\usepackage[numbers,sort&compress]{natbib}
+
+% ── Section formatting ────────────────────────────────────────────────────────
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{\thesubsubsection}{1em}{}
+
+% ── Spacing ───────────────────────────────────────────────────────────────────
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ── Caption ───────────────────────────────────────────────────────────────────
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+
+% ── Convenience ───────────────────────────────────────────────────────────────
+\definecolor{headgray}{gray}{0.92}
+\definecolor{pipelineblue}{RGB}{52, 120, 190}
+\definecolor{pipelinegreen}{RGB}{40, 160, 90}
+\definecolor{pipelineorange}{RGB}{220, 120, 30}
+\definecolor{pipelinered}{RGB}{190, 50, 50}
+\definecolor{lightblue}{RGB}{220, 235, 250}
+\definecolor{lightgreen}{RGB}{220, 245, 230}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ── Title block ───────────────────────────────────────────────────────────────
+\begin{center}
+  {\LARGE\bfseries Affect: Datasets, Preprocessing, and the Full Pipeline}\\[8pt]
+  {\large\itshape A Comprehensive Technical Reference for the Emoji Text Analytics Framework}\\[12pt]
+  {\normalsize
+    \textbf{Text Analytics Research} \\[4pt]
+    Trinity College Dublin \\[4pt]
+    \today
+  }
+\end{center}
+
+\vspace{4pt}
+\hrule height 0.8pt
+\vspace{12pt}
+
+% ── Abstract ──────────────────────────────────────────────────────────────────
+\begin{abstract}
+\noindent
+This document provides a comprehensive technical reference for the \textbf{Affect} emoji text analytics framework. It covers all datasets used across the four research modules, the full multi-stage data preprocessing pipeline, and the end-to-end Affect pipeline architecture. Special attention is given to the design choices and data flow within each module: emoji placement analysis (Module~1), emoji-text semantic relationship analysis (Module~2), GEMA sarcasm detection (Module~3), and temporal drift analysis (Module~4). The document is intended as a standalone reference that complements the main GEMA paper and the project HANDOFF document.
+\end{abstract}
+
+\vspace{6pt}
+\hrule height 0.4pt
+\vspace{12pt}
+
+\tableofcontents
+\newpage
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Project Overview}
+\label{sec:overview}
+
+The \textbf{Affect} framework is a four-module system for studying how emojis function in social media text. The four modules address separate but interrelated research questions:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Emoji Placement (Module~1, RQ1--RQ3):} Where do emojis appear in tweets, and how does position relate to sentiment and pragmatic function?
+  \item \textbf{Emoji-Text Semantics (Module~2, RQ4):} How coherent are the textual contexts in which each emoji appears, and does topical coherence predict sentiment consistency?
+  \item \textbf{Sarcasm Detection (Module~3, RQ5):} Do emoji-derived affective features improve sarcasm classification over lexical features alone?
+  \item \textbf{Temporal Drift (Module~4, RQ6):} Does emoji sentiment shift between 2018 Twitter data and 2026 BlueSky data?
+\end{enumerate}
+
+\noindent
+All modules share a common preprocessed corpus and a set of normalisation conventions, described in full in Sections~\ref{sec:datasets} and~\ref{sec:preprocessing}. The consolidated pipeline is described in Section~\ref{sec:pipeline}.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Datasets}
+\label{sec:datasets}
+
+\subsection{Primary Corpus: ESD (Emoji Sarcasm Dataset)}
+\label{sec:esd}
+
+The primary corpus is the Emoji Sarcasm Dataset (ESD) introduced by Subramanian et al.\ \cite{subramanian2019}. It consists of English-language tweets collected from Twitter, each containing at least one emoji and labelled for sarcasm (0 = non-sarcastic, 1 = sarcastic).
+
+\subsubsection{Raw Statistics}
+
+\begin{table}[h!]
+\centering
+\caption{ESD corpus statistics at each filtering stage.}
+\label{tab:esd-stats}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Stage} & \textbf{Tweets} & \textbf{Note} \\
+\midrule
+Raw corpus          & 16{,}859 & As released by Subramanian et al. \\
+After English filter & 16{,}587 & $\geq$85\% ASCII alphabetic characters \\
+After emoji filter   & 16{,}575 & At least one emoji after normalisation \\
+Modelled subset      & 15{,}569 & Emojis with $\geq$15 occurrences \\
+\midrule
+Sarcastic (label=1)      & 6{,}313  & 38.1\% of 16{,}587 \\
+Non-sarcastic (label=0)  & 10{,}274 & 61.9\% of 16{,}587 \\
+\midrule
+Unique emojis (raw)        & 641 & \\
+Unique emojis ($\geq$15)   & 62  & Modelled subset \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Class Distribution and Emoji Frequency}
+
+The dataset is moderately imbalanced at a 62/38 split (non-sarcastic / sarcastic). The top five emojis account for approximately 60\% of all emoji occurrences. The most frequent emoji is the \emph{face with tears of joy} (😂), which appears in 29.4\% of tweets. The 62-emoji modelled subset (those with $\geq$15 occurrences) spans a wide affective range, from strongly positive symbols (😊, ❤️, 😂) to negative or ironic ones (😡, 💀, 🙄).
+
+\subsubsection{Data Fields}
+
+Each tweet record contains the following fields after preprocessing:
+
+\begin{itemize}[leftmargin=2em]
+  \item \texttt{raw\_text} — original tweet text including emojis and all punctuation
+  \item \texttt{clean\_text} — normalised text with emojis and URLs removed
+  \item \texttt{emojis} — list of extracted, normalised emoji characters
+  \item \texttt{emoji\_count} — total emoji count per tweet
+  \item \texttt{unique\_emoji\_count} — count of distinct emoji types
+  \item \texttt{primary\_emoji} — first emoji appearing in the tweet
+  \item \texttt{sentiment\_label} — binary sarcasm label (0 or 1)
+\end{itemize}
+
+\subsection{Supplementary Corpus: BlueSky Scraped Data}
+\label{sec:bluesky}
+
+To support temporal analysis and provide supplementary training examples for the sarcasm classifier, we scraped posts from the BlueSky social platform in early 2026 using the AT Protocol (\texttt{atproto} Python library).
+
+\subsubsection{Scraping Strategy}
+
+Two separate scraping pipelines were developed:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{General corpus} (\texttt{bluesky\_scrapper.py}): Scraped $\approx$10{,}000 posts using common English stopwords (``and'', ``the'', ``is'', etc.) as search queries. This strategy minimises topical bias by sampling broadly across conversational content.
+
+  \item \textbf{Context-aware sarcasm corpus} (\texttt{bluesky\_post\_comment.py}): Scraped posts alongside their parent post context (thread structure). Sarcastic posts were retrieved using the query \texttt{\#sarcasm}; non-sarcastic posts were retrieved using the query \texttt{today}. Each record includes:
+  \begin{itemize}
+    \item \texttt{parent\_context} — the parent post that was replied to
+    \item \texttt{target\_post} — the reply post (the unit of analysis)
+    \item \texttt{label} — 1 for sarcastic, 0 for non-sarcastic
+  \end{itemize}
+\end{enumerate}
+
+\subsubsection{Auto-labelling with RoBERTa-irony}
+
+Raw BlueSky posts retrieved via \texttt{\#sarcasm} were automatically validated using the \texttt{cardiffnlp/twitter-roberta-base-irony} model (\texttt{BERTanalyzer.py}). Only posts with a predicted irony probability $>0.80$ were retained as confirmed sarcastic examples. This threshold was chosen conservatively to reduce label noise from hashtag misuse.
+
+\subsubsection{Final BlueSky Counts}
+
+\begin{table}[h!]
+\centering
+\caption{BlueSky supplementary corpus composition.}
+\label{tab:bluesky-stats}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Category} & \textbf{Posts} & \textbf{Source file} \\
+\midrule
+Sarcastic (label=1) & 1{,}901 & \texttt{context\_sarcastic.csv} \\
+Non-sarcastic (label=0) & 1{,}295 & \texttt{context\_normal.csv} \\
+\midrule
+Total & 3{,}196 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{External Lexicons and Resources}
+\label{sec:lexicons}
+
+\begin{description}[leftmargin=2em, style=nextline]
+  \item[Novak et al.\ 2015 Emoji Sentiment Lexicon \cite{novak2015}]
+    A crowd-sourced lexicon covering 751 emojis, each annotated with sentiment probabilities $p_\text{neg}$, $p_\text{neu}$, $p_\text{pos}$ and a scalar sentiment score $s \in [-1, +1]$. Accessed via the \texttt{emosent-py} Python library. Of the 62 modelled emojis, 59 were matched in this lexicon.
+
+  \item[VADER Sentiment Lexicon \cite{hutto2014}]
+    A rule-based, valence-aware sentiment analyser optimised for social media text. Used throughout all four modules for computing per-tweet compound sentiment scores ($[-1, +1]$). Crucially, VADER is always run on \emph{emoji-free} clean text to prevent emoji characters in VADER's own lexicon from contaminating the text sentiment score.
+
+  \item[Fitzpatrick Skin Tone Reference (Unicode Standard)]
+    Code points U+1F3FB through U+1F3FF are stripped during emoji normalisation so that skin-tone variants of the same emoji are collapsed to a single canonical form.
+\end{description}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Data Preprocessing Pipeline}
+\label{sec:preprocessing}
+
+All modules share a two-stage preprocessing convention: (1) \emph{text normalisation} produces a clean, emoji-free text field; (2) \emph{emoji normalisation} produces a canonical emoji list from the original raw text. These stages are kept strictly separate so that embeddings and sentiment scores are not contaminated by emoji characters.
+
+\subsection{Stage 1: Text Normalisation}
+
+Text normalisation is applied uniformly across all data sources. The operations are applied in order:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Lowercasing} — all tokens converted to lowercase.
+  \item \textbf{URL removal} — patterns matching \texttt{https?://\textbackslash S+} replaced with a single space.
+  \item \textbf{Mention removal} — \texttt{@username} tokens stripped.
+  \item \textbf{Hashtag normalisation} — leading \texttt{\#} symbol stripped, underlying word retained.
+  \item \textbf{Emoji removal} — all Unicode emoji characters replaced with a space, producing a clean text field for NLP processing.
+  \item \textbf{Whitespace collapse} — multiple consecutive whitespace characters collapsed to a single space, with leading/trailing whitespace stripped.
+\end{enumerate}
+
+\noindent
+The resulting \texttt{clean\_text} field is used as input to all downstream NLP components: sentence encoders, VADER, BERT, POS taggers.
+
+\subsection{Stage 2: Language Filtering}
+
+\begin{quote}
+\textit{Criterion}: A tweet is retained only if the fraction of alphabetic characters that are ASCII exceeds 85\%.
+\end{quote}
+
+\[
+\frac{\text{count of ASCII alphabetic characters}}{\text{total alphabetic characters}} \geq 0.85
+\]
+
+This threshold was selected to exclude non-English tweets that contain predominantly CJK, Cyrillic, or Arabic script while retaining English tweets with incidental non-ASCII characters (accented letters, etc.). Applying this filter reduces the ESD corpus from 16{,}859 to 16{,}587 tweets.
+
+\subsection{Stage 3: Emoji Normalisation}
+
+Emoji normalisation is applied to the \emph{original raw text}, not the clean text, so that emoji information is preserved separately. The steps are:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Unicode emoji extraction} — all characters in Unicode emoji ranges are extracted using the \texttt{emoji} Python library.
+  \item \textbf{Fitzpatrick skin-tone modifier removal} — code points U+1F3FB to U+1F3FF are stripped from each extracted emoji, so that, e.g., 👋🏽 and 👋 map to the same canonical form 👋.
+  \item \textbf{Variation Selector-16 removal} — the invisible variation selector U+FE0F is stripped, ensuring that text-presentation and emoji-presentation variants of the same symbol are treated as identical.
+  \item \textbf{Deduplication within tweet} — the final normalised emoji list is recorded as an ordered sequence (not a set), preserving repetitions.
+\end{enumerate}
+
+The canonical implementation in Python is:
+
+\begin{lstlisting}[language=Python, caption={Emoji normalisation function (shared across all modules).}]
+SKIN_TONES = set(chr(c) for c in range(0x1F3FB, 0x1F400))
+VS16 = '\uFE0F'
+
+def normalise_emoji(e: str) -> str:
+    """Strip skin-tone modifiers and variation selectors."""
+    return ''.join(c for c in e if c not in SKIN_TONES and c != VS16)
+\end{lstlisting}
+
+\subsection{Stage 4: Frequency Filtering}
+
+For the emoji-level analyses in Modules~1 and~2, a minimum frequency threshold of $n \geq 15$ occurrences is applied. This threshold ensures that within-class statistics (cosine similarity, sentiment rates, GMM fits) are estimated with at least minimal reliability. Applying this filter reduces the 641 unique emojis to a modelled subset of 62 emojis, covering 15{,}569 of the 16{,}575 post-emoji-filter tweets.
+
+\subsection{Stage 5: Train/Validation/Test Splits}
+
+For the sarcasm classification task (Module~3), the dataset is partitioned using stratified random sampling with a fixed seed (\texttt{SEED = 42}):
+
+\begin{table}[h!]
+\centering
+\caption{Dataset partitioning for sarcasm classification.}
+\label{tab:splits}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Split} & \textbf{Fraction} & \textbf{Samples (ESD)} & \textbf{Purpose} \\
+\midrule
+Training   & 60\% & 3{,}285 & Model optimisation \\
+Validation & 20\% & 1{,}095 & Hyperparameter tuning / early stopping \\
+Test       & 20\% & 1{,}095 & Final held-out evaluation \\
+\midrule
+Test breakdown & & & \\
+\quad Non-sarcastic & -- & 561 & 51.2\% of test set \\
+\quad Sarcastic     & -- & 534 & 48.8\% of test set \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+The held-out test set is never seen during model selection or hyperparameter tuning. The vocabulary for the word embedding layer in GEMA is built exclusively from training-set tokens to prevent lexical leakage.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{The Affect Pipeline}
+\label{sec:pipeline}
+
+The Affect pipeline coordinates all four modules through a single entry point: \texttt{affect\_pipeline.ipynb}. The notebook exposes two operating modes:
+
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{\texttt{USE\_PRECOMPUTED = True}} — loads saved artefacts (\texttt{.parquet}, \texttt{.npy}, \texttt{.csv}) and runs inference in approximately 30 seconds. Suitable for demonstration and paper reproduction.
+  \item \textbf{\texttt{USE\_PRECOMPUTED = False}} — recomputes all artefacts from scratch, including sentence embeddings, stability delta, GMM clustering, and centroid distances. Requires a GPU for practical runtime.
+\end{itemize}
+
+Figure~\ref{fig:pipeline} shows the overall data flow.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 1.2cm,
+  box/.style={rectangle, rounded corners=4pt, draw, text width=3.5cm, align=center,
+              minimum height=0.8cm, font=\small},
+  data/.style={rectangle, draw=gray!70, fill=gray!10, text width=2.8cm, align=center,
+               minimum height=0.7cm, font=\scriptsize, rounded corners=2pt},
+  arr/.style={-Stealth, thick},
+  mod1/.style={box, fill=lightblue, draw=pipelineblue},
+  mod2/.style={box, fill=lightgreen, draw=pipelinegreen},
+  mod3/.style={box, fill=orange!15, draw=pipelineorange},
+  mod4/.style={box, fill=red!10, draw=pipelinered},
+  head/.style={rectangle, rounded corners=3pt, text width=3.5cm, align=center,
+               minimum height=0.7cm, font=\small\bfseries},
+]
+
+% Raw data
+\node[data] (raw) {Raw Tweets\\(ESD + BlueSky)};
+
+% Preprocessing
+\node[box, fill=headgray, draw=gray, below=0.8cm of raw, text width=5cm]
+  (prep) {Preprocessing \& Normalisation\\(Stages 1--4)};
+
+% Parquet
+\node[data, below=0.6cm of prep] (parquet)
+  {\texttt{esd\_preprocessed.parquet}\\(16{,}575 rows)};
+
+% Four modules side by side
+\node[mod1, below left=0.8cm and 2.8cm of parquet] (m1)
+  {Module 1\\Emoji Placement};
+\node[mod2, below left=0.8cm and 0.6cm of parquet] (m2)
+  {Module 2\\Emoji Semantics};
+\node[mod3, below right=0.8cm and 0.6cm of parquet] (m3)
+  {Module 3\\Sarcasm (GEMA)};
+\node[mod4, below right=0.8cm and 2.8cm of parquet] (m4)
+  {Module 4\\Temporal Drift};
+
+% Arrows from parquet to modules
+\draw[arr, color=pipelineblue]  (parquet.south) -- ++(0,-0.2) -| (m1.north);
+\draw[arr, color=pipelinegreen] (parquet.south) -- ++(0,-0.2) -| (m2.north);
+\draw[arr, color=pipelineorange](parquet.south) -- ++(0,-0.2) -| (m3.north);
+\draw[arr, color=pipelinered]   (parquet.south) -- ++(0,-0.2) -| (m4.north);
+
+% Output nodes
+\node[data, below=0.7cm of m1] (o1) {Positional\\features + stats};
+\node[data, below=0.7cm of m2] (o2) {\texttt{emoji\_stability.csv}\\embeddings.npy};
+\node[data, below=0.7cm of m3] (o3) {GEMA model\\ablation results};
+\node[data, below=0.7cm of m4] (o4) {Drift metrics\\LDA topics};
+
+\draw[arr] (raw) -- (prep);
+\draw[arr] (prep) -- (parquet);
+\draw[arr] (m1) -- (o1);
+\draw[arr] (m2) -- (o2);
+\draw[arr] (m3) -- (o3);
+\draw[arr] (m4) -- (o4);
+
+% Cross-module arrow: Module 2 -> Module 3
+\draw[arr, dashed, color=gray!70]
+  (o2.south) -- ++(0,-0.2) -- ++(1.5,0) |- (m3.east)
+  node[midway, below, font=\scriptsize, color=gray] {centroid\_dist};
+
+\end{tikzpicture}
+\caption{Affect pipeline data flow. The dashed arrow indicates that centroid distances computed in Module~2 are used as a structural feature in Module~3 (GEMA). This cross-module dependency is the source of the known data leakage issue described in Section~\ref{sec:audit}.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Shared Artefacts}
+
+The following files are produced by Module~2 and consumed by Modules~3 and~4:
+
+\begin{table}[h!]
+\centering
+\caption{Shared pipeline artefacts and their downstream consumers.}
+\label{tab:artefacts}
+\begin{tabular}{llp{5cm}}
+\toprule
+\textbf{Artefact} & \textbf{Shape / Size} & \textbf{Description and use} \\
+\midrule
+\texttt{esd\_preprocessed.parquet} & 16{,}575 $\times$ 14 & Cleaned, normalised dataset. Input to all modules. \\
+\texttt{embeddings.npy} & 15{,}569 $\times$ 384 & Float32 MiniLM sentence embeddings (emoji-free text). Input to Module~2 stability computation and UMAP/t-SNE. \\
+\texttt{emoji\_stability.csv} & 62 rows & Within/between cosine similarity and delta per emoji. Used in Module~2 findings and Module~3 (indirectly via centroid). \\
+\texttt{emoji\_centroid\_distances.csv} & 62 rows & Cosine distance between sarcastic and non-sarcastic embedding centroids per emoji. Used as structural feature in GEMA. \\
+\texttt{gmm\_results.csv} & 62 rows & Optimal GMM component count (BIC) per emoji. Module~2 visualisation. \\
+\texttt{best\_model.pt} & $\approx$120 MB & Trained GEMA weights. Module~3 inference. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Module 1: Emoji Placement Analysis}
+\label{sec:module1}
+
+\subsection{Purpose and Research Questions}
+
+Module~1 addresses RQ1--RQ3:
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{RQ1:} Where do emojis appear in tweets (start, middle, end)?
+  \item \textbf{RQ2:} Do emojis in different positions serve different pragmatic functions (substitutive vs.\ additive)?
+  \item \textbf{RQ3:} Is there a relationship between emoji position and tweet sentiment?
+\end{itemize}
+
+\subsection{Core Implementation}
+
+The central class is \texttt{EmojiPositionalAndProxyAnalyser} in \texttt{emoji\_placement/src/positional\_and\_proxy\_analyser.py}.
+
+\subsubsection{Positional Classification}
+
+Each emoji's position within a tweet is determined by its character offset relative to the tweet length:
+
+\[
+\text{position} =
+\begin{cases}
+\texttt{start}  & \text{if } \frac{\text{char offset}}{\text{tweet length}} \in [0, 0.20) \\
+\texttt{middle} & \text{if } \frac{\text{char offset}}{\text{tweet length}} \in [0.20, 0.80) \\
+\texttt{end}    & \text{if } \frac{\text{char offset}}{\text{tweet length}} \in [0.80, 1.00]
+\end{cases}
+\]
+
+The \emph{primary position} is the position of the first emoji in the tweet. The method \texttt{get\_emoji\_positions(raw\_text)} returns a list of per-emoji dictionaries; \texttt{classify\_primary\_position(raw\_text)} returns the single categorical label for the first emoji.
+
+\subsubsection{Substitutive vs.\ Additive Classification}
+
+The POS tag of the token immediately preceding each emoji is extracted using NLTK (\texttt{get\_pos\_context}). The method \texttt{is\_substitutive(pre\_emoji\_pos\_tag)} classifies the emoji as substitutive (replacing a sentiment-bearing word) or additive (appended to existing text) based on the preceding POS tag:
+
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Non-substitutive} (additive): conjunctions (CC), determiners (DT), prepositions (IN), to-infinitive particles (TO), punctuation marks.
+  \item \textbf{Substitutive}: all other tags --- nouns (NN*), verbs (VB*), adjectives (JJ*), adverbs (RB*), etc.
+\end{itemize}
+
+\subsubsection{Sentiment Analysis}
+
+Two sentiment systems are applied to each tweet's \texttt{clean\_text}:
+
+\begin{description}[leftmargin=2em, style=nextline]
+  \item[VADER \cite{hutto2014}] Returns four scores: \texttt{neg}, \texttt{neu}, \texttt{pos}, \texttt{compound}. The compound score is converted to a categorical label: positive ($\geq 0.05$), negative ($\leq -0.05$), neutral (otherwise).
+  \item[TextBlob] Returns \texttt{polarity} ($[-1,+1]$) and \texttt{subjectivity} ($[0,1]$), provided as supplementary measures.
+\end{description}
+
+Per-sentence VADER scores are also computed via \texttt{token\_level\_sentiment(clean\_text)}, enabling intra-tweet sentiment variation analysis.
+
+\subsubsection{Reading Load Proxies}
+
+The method \texttt{reading\_load(raw\_text)} extracts four proxy features measuring cognitive load before encountering the first emoji:
+\begin{itemize}[leftmargin=2em]
+  \item \texttt{chars\_before\_first\_emoji} — character count before the first emoji.
+  \item \texttt{words\_before\_first\_emoji} — word count before the first emoji.
+  \item \texttt{complex\_punct\_count} — count of complex punctuation marks (semicolons, colons, em-dashes, ellipses).
+  \item \texttt{has\_complex\_punct} — boolean flag.
+\end{itemize}
+
+\subsubsection{Statistical Tests}
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Chi-square tests}: (i) primary emoji position $\times$ sarcasm label; (ii) primary emoji position $\times$ VADER categorical sentiment label.
+  \item \textbf{Mann-Kendall trend test}: tests for a monotonic directional trend in sentiment score across the ordered position categories (start $\to$ middle $\to$ end).
+\end{enumerate}
+
+\subsubsection{Output Columns}
+
+After calling \texttt{analyse()}, the DataFrame is augmented with 13 new columns:
+
+\smallskip
+\begin{center}
+\ttfamily\small
+\begin{tabular}{ll}
+emoji\_position\_detail & primary\_emoji\_position \\
+pre\_emoji\_pos\_tag    & pos\_tags \\
+is\_substitutive        & vader\_neg / vader\_neu / vader\_pos / vader\_compound \\
+vader\_label            & tb\_polarity / tb\_subjectivity \\
+sentence\_sentiments    & chars\_before\_emoji / words\_before\_emoji \\
+complex\_punct\_count   & has\_complex\_punct \\
+\end{tabular}
+\end{center}
+
+\subsection{Key Files}
+
+\begin{description}[leftmargin=2em]
+  \item[\texttt{emoji\_placement/src/main.py}] Entry point: loads parquet, instantiates analyser, calls \texttt{analyse()}, runs statistical tests.
+  \item[\texttt{emoji\_placement/src/positional\_and\_proxy\_analyser.py}] All analysis logic.
+  \item[\texttt{emoji\_placement/constants/constants.py}] Skin-tone modifier sets, VS-16, complex punctuation sets.
+  \item[\texttt{emoji\_placement/src/helpers/preprocess.py}] Shared text cleaning helper.
+  \item[\texttt{emoji\_placement/src/helpers/normalisation.py}] Emoji normalisation helper.
+\end{description}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Module 2: Emoji-Text Semantic Relationship}
+\label{sec:module2}
+
+Module~2 is the core analytical module and contains the project's novel empirical contribution. It quantifies whether emojis with high \emph{topical coherence} (i.e., appearing consistently in similar textual contexts) also exhibit \emph{sentiment consistency} in an external crowd-sourced lexicon.
+
+\subsection{Pipeline Execution Order}
+
+\subsubsection{Step 1 --- Preprocessing (\texttt{preprocess.ipynb})}
+
+Text normalisation (Stages 1--2 from Section~\ref{sec:preprocessing}) is applied. Output: \texttt{esd\_text\_preprocessed.csv} (16{,}587 rows).
+
+\subsubsection{Step 2 --- Emoji Normalisation (\texttt{normalization.ipynb})}
+
+Emoji normalisation (Stage 3) is applied. Emojis with fewer than 15 occurrences are excluded (Stage 4). Output: \texttt{esd\_preprocessed.parquet} (16{,}575 rows, 14 columns).
+
+\subsubsection{Step 3 --- Sentence Embeddings and Stability Delta (\texttt{embeddings.ipynb})}
+
+Sentence embeddings are computed using \texttt{all-MiniLM-L6-v2} (SentenceTransformers), a 384-dimensional model. Embeddings are computed exclusively on \texttt{clean\_text} (emoji-free) to prevent emoji characters from artificially inflating within-class similarity.
+
+\medskip
+\noindent\textbf{Stability delta computation} (in \texttt{semantic\_functions.compute\_stability()}):
+
+For each of the 62 modelled emojis:
+\begin{enumerate}[leftmargin=2em]
+  \item Sample up to 100 tweets from the emoji's occurrence set.
+  \item Compute \emph{within-class mean pairwise cosine similarity} $\bar{s}_\text{within}$ across the sampled embeddings.
+  \item Sample 500 tweets from all other emoji classes.
+  \item Compute \emph{between-class mean cosine similarity} $\bar{s}_\text{between}$.
+  \item $\Delta = \bar{s}_\text{within} - \bar{s}_\text{between}$
+\end{enumerate}
+
+A positive $\Delta$ indicates that tweets carrying the emoji are semantically more similar to each other than to random tweets --- i.e., the emoji is \emph{topically coherent}. All 62 emojis in the modelled subset have $\Delta > 0$.
+
+Output artefacts: \texttt{embeddings.npy} ($15{,}569 \times 384$ float32), \texttt{emoji\_stability.csv}.
+
+\subsubsection{Step 4 --- Visualisation (\texttt{visualization.ipynb})}
+
+\begin{itemize}[leftmargin=2em]
+  \item t-SNE projections (perplexity 15, 30, 50) and UMAP (n\_neighbors=15, min\_dist=0.1, cosine metric) on the top-15 most frequent emojis.
+  \item Full 62-emoji UMAP with centroids coloured by stability delta.
+  \item Sarcasm overlay showing left--right spatial separation (Pearson $r = -0.476$ between stability delta and UMAP spatial spread).
+  \item Per-emoji close-up panels for the top 8 emojis.
+\end{itemize}
+
+Output: six PNG visualisation files in \texttt{emoji\_semantics/data/}.
+
+\subsubsection{Step 5 --- Novak Lexicon Validation (\texttt{sentiment.ipynb} / \texttt{findings.py})}
+
+The Novak et al.\ 2015 emoji sentiment lexicon is loaded via \texttt{emosent-py}. For each of the 59 matched emojis (from 62), the following are extracted: \texttt{novak\_sentiment} (scalar $[-1,+1]$), \texttt{p\_neg}, \texttt{p\_neu}, \texttt{p\_pos} (probability distributions), and \texttt{novak\_var} (variance across the three probabilities, used as a proxy for crowd annotation disagreement).
+
+VADER is run on all 15{,}569 tweets in the modelled subset (clean text only). Per-emoji sarcasm rates and VADER compound statistics are computed. Four Spearman rank correlations are evaluated:
+
+\begin{table}[h!]
+\centering
+\caption{Module~2 Spearman correlations (authoritative, from \texttt{findings.py}).}
+\label{tab:correlations}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Correlation} & $\bm{\rho}$ & $\bm{p}$ & \textbf{Sig.} \\
+\midrule
+Stability delta vs Novak sentiment  & $+0.408$ & $1.35 \times 10^{-3}$ & ** \\
+Stability delta vs Novak variance   & $+0.361$ & $4.97 \times 10^{-3}$ & ** \\
+Sarcasm rate vs $p(\text{negative})$ & $-0.286$ & $2.80 \times 10^{-2}$ & * \\
+Sarcasm rate vs Novak sentiment     & $+0.291$ & $2.55 \times 10^{-2}$ & * \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\medskip\noindent\textbf{Text-emoji polarity alignment:} VADER compound (on clean text) and Novak sentiment score are compared per tweet. ``Alignment'' is defined as both scores being on the same side of zero.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Condition} & \textbf{Alignment} & $n$ \\
+\midrule
+Overall             & 58.9\% & 15{,}398 \\
+Sarcastic tweets    & 55.3\% & 5{,}267  \\
+Non-sarcastic tweets & 60.8\% & 10{,}131 \\
+Gap                 & +5.5 pp & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Step 6 --- GMM Clustering (\texttt{semantic\_functions.compute\_gmm\_clusters()})}
+
+Gaussian Mixture Models with $k \in \{1, 2, 3, 4, 5\}$ are fitted per emoji on the full 384-dimensional embeddings. The optimal $k$ is selected by Bayesian Information Criterion (BIC). Output: \texttt{gmm\_results.csv}.
+
+\subsubsection{Step 7 --- Centroid Distance Export (\texttt{semantic\_functions.export\_centroid\_distances()})}
+
+For each emoji, the mean embedding of sarcastic tweets and the mean embedding of non-sarcastic tweets are computed. The cosine distance between these two centroids is recorded as a per-emoji feature. Output: \texttt{emoji\_centroid\_distances.csv}.
+
+\subsection{The Novel Finding}
+
+\begin{quote}
+\textbf{Hypothesis:} Emojis with high topical coherence (stability delta) should have low sentiment variance --- consistent context should imply consistent emotion.
+
+\textbf{Result:} The opposite. Stability delta correlates \emph{positively} with Novak sentiment variance ($\rho = +0.361$, $p = 0.005$). Topically focused emojis exhibit \emph{more} sentiment variation, not less.
+\end{quote}
+
+This demonstrates that topical coherence and sentiment consistency are \emph{independent dimensions} of emoji usage. An emoji can anchor a narrow topical domain while simultaneously serving diverse emotional functions within that domain. Prior work (particularly Novak et al.\ 2015) implicitly treats contextually stable emojis as sentimentally stable; this assumption is empirically falsified by the positive $\rho$.
+
+\subsection{Authoritative Reproduction Script}
+
+\begin{lstlisting}[language=bash, caption={Reproduce all Module~2 numerical results.}]
+python emoji_semantics/findings.py
+\end{lstlisting}
+
+This script is the authoritative source for all Module~2 numbers. Use numbers from \texttt{findings.py} in the paper, not from the notebooks (slight differences exist due to a since-fixed VADER computation bug in early notebook versions).
+
+\subsection{Key Files}
+
+\begin{description}[leftmargin=2em]
+  \item[\texttt{emoji\_semantics/findings.py}] Authoritative reproduction script for all Module~2 results.
+  \item[\texttt{emoji\_semantics/semantic\_functions.py}] Core functions: \texttt{compute\_embeddings}, \texttt{compute\_stability}, \texttt{compute\_gmm\_clusters}, \texttt{export\_centroid\_distances}.
+  \item[\texttt{emoji\_semantics/preprocess.ipynb}] Text normalisation notebook.
+  \item[\texttt{emoji\_semantics/normalization.ipynb}] Emoji extraction and normalisation notebook.
+  \item[\texttt{emoji\_semantics/embeddings.ipynb}] MiniLM embeddings and stability delta notebook.
+  \item[\texttt{emoji\_semantics/sentiment.ipynb}] Novak validation and alignment analysis notebook.
+  \item[\texttt{emoji\_semantics/visualization.ipynb}] UMAP, t-SNE, scatter plot notebook.
+  \item[\texttt{emoji\_semantics/data/}] All precomputed artefacts (see Table~\ref{tab:artefacts}).
+\end{description}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Module 3: Sarcasm Detection with GEMA}
+\label{sec:module3}
+
+\subsection{Architecture Overview}
+
+GEMA (Gated Emoji-Aware Multimodal Attention) is a three-branch neural network for binary sarcasm classification. Its central hypothesis, grounded in Grice's Maxim of Quality and Relevance Theory, is that sarcasm manifests as a \emph{polarity mismatch}: the verbal sentiment expressed in clean text contradicts the affective signal carried by the accompanying emoji.
+
+The architecture is defined in \texttt{emoji\_sarcasm/model.py} (\texttt{UnifiedGEMAModel}).
+
+\subsubsection{Text Branch}
+
+\begin{enumerate}[leftmargin=2em]
+  \item Token IDs (from a vocabulary built on training data) are looked up in a trainable word embedding matrix (128 dimensions).
+  \item A pre-computed BERT \texttt{[CLS]} vector (768 dimensions, frozen, from \texttt{bert-base-uncased}) is concatenated with the word embedding sequence.
+  \item A two-layer bidirectional GRU (hidden size 64 per direction) processes the concatenated sequence.
+  \item Additive attention (\texttt{AdditiveAttention}) computes a weighted sum over GRU hidden states, producing a 128-dimensional text representation $\mathbf{h}_t$.
+\end{enumerate}
+
+\subsubsection{Emoji Branch}
+
+Three scalar emoji features (extracted by \texttt{UnifiedFeatureExtractor} in \texttt{emoji\_sarcasm/features.py}) are passed through a two-layer MLP (3 $\to$ 32 $\to$ 32):
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Emoji sentiment} ($e_s$): mean Novak lexicon sentiment score across all emojis in the tweet (via \texttt{emosent-py}). Range $[-1, +1]$.
+  \item \textbf{Normalised emoji count} ($e_c$): $\min(\text{count}, 10) / 10$.
+  \item \textbf{Normalised unique emoji count} ($e_u$): $\min(\text{unique count}, 10) / 10$.
+\end{enumerate}
+
+Output: 32-dimensional emoji representation $\mathbf{h}_e$.
+
+\subsubsection{Structural Branch}
+
+Eleven structural/pragmatic features are passed through a two-layer MLP (11 $\to$ 32 $\to$ 32):
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{VADER compound} ($v$): VADER sentiment compound score on \emph{emoji-free} clean text. Range $[-1, +1]$.
+  \item \textbf{Polarity mismatch} ($m$): $|v - e_s|$. The core sarcasm signal: large values indicate that emoji valence contradicts text valence.
+  \item \textbf{Capitalisation ratio}: uppercase characters / total characters.
+  \item \textbf{Punctuation ratio}: (count of \texttt{!} + count of \texttt{?}) / total characters.
+  \item \textbf{Normalised text length}: $\min(\text{len}(\text{text}) / 280, 1.0)$.
+  \item \textbf{Position distribution} (5 values): fraction of emojis in each of five positional bins --- message-final, sentence-final, sentence-initial, mid-sentence, standalone.
+  \item \textbf{Maximum centroid distance}: $\max_{e \in \text{emojis}} \delta(e)$, where $\delta(e)$ is the cosine distance between sarcastic and non-sarcastic embedding centroids for emoji $e$ (from Module~2 artefact \texttt{emoji\_centroid\_distances.csv}).
+\end{enumerate}
+
+Output: 32-dimensional structural representation $\mathbf{h}_s$.
+
+\subsubsection{GEMA Gating Mechanism}
+
+The three branch representations ($\mathbf{h}_t \in \mathbb{R}^{128}$, $\mathbf{h}_e \in \mathbb{R}^{32}$, $\mathbf{h}_s \in \mathbb{R}^{32}$) are fused using learned sigmoid gates:
+
+\[
+\mathbf{h}_\text{fused} = \bigl[\,g_t \odot \mathbf{h}_t \;\big|\; g_e \odot \mathbf{h}_e \;\big|\; g_s \odot \mathbf{h}_s\,\bigr] \in \mathbb{R}^{192}
+\]
+
+where $g_t, g_e, g_s \in [0,1]$ are scalar gates predicted by the \texttt{GEMAGate} sub-module from the concatenation of all three representations. The gating mechanism allows the model to learn per-instance weighting: for a tweet where the emoji is ambiguous, the gate can down-weight $\mathbf{h}_e$ and rely more on $\mathbf{h}_t$.
+
+The fused vector is then processed by a projection layer (192 $\to$ 128 $\to$ 64) before the classification heads.
+
+\subsubsection{Output Heads}
+
+Two classification heads share the 64-dimensional fused representation:
+
+\begin{description}[leftmargin=2em]
+  \item[Sarcasm head (primary)] FC(64 $\to$ 2): binary logits for not-sarcastic / sarcastic.
+  \item[Sentiment head (auxiliary)] FC(64 $\to$ 3): ternary logits for negative / neutral / positive VADER label. This auxiliary task is not the evaluation target; it provides a regularisation signal during training.
+\end{description}
+
+\subsection{Feature Extraction}
+
+The full extraction pipeline is implemented in \texttt{UnifiedFeatureExtractor.extract\_features(text)}:
+
+\begin{enumerate}[leftmargin=2em]
+  \item Apply text normalisation $\to$ \texttt{clean\_text}
+  \item Extract and normalise emojis from \texttt{raw\_text} $\to$ emoji list
+  \item Compute BERT \texttt{[CLS]} vector from \texttt{clean\_text} (using \texttt{bert-base-uncased}, frozen)
+  \item Compute emoji position distribution (5d) via \texttt{get\_emoji\_positions}
+  \item Look up Novak sentiment for each emoji (via \texttt{emosent-py})
+  \item Compute VADER compound on \texttt{clean\_text}
+  \item Look up centroid distances from the precomputed map
+  \item Return: (\texttt{clean\_text}, emoji\_feats $\in \mathbb{R}^3$, struct\_feats $\in \mathbb{R}^{11}$)
+\end{enumerate}
+
+\subsection{Training Configuration}
+
+\subsubsection{Loss Function}
+
+\texttt{MultiTaskFocalLoss} combines:
+\[
+\mathcal{L} = \alpha \cdot \mathcal{L}_\text{focal}(\hat{y}_\text{sarc}, y_\text{sarc})
+            + (1-\alpha) \cdot \mathcal{L}_\text{CE}(\hat{y}_\text{sent}, y_\text{sent})
+\]
+with $\alpha = 0.7$ (primary task weight), focal loss parameters $\alpha_F = 0.4$, $\gamma = 2.0$.
+
+Focal loss \cite{lin2017focal} downweights the contribution of easy (well-classified) examples, forcing the model to focus on the hard sarcastic cases in the imbalanced dataset.
+
+\subsubsection{Class Imbalance Handling}
+
+Two mechanisms address the 62/38 class imbalance:
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Focal loss} (described above).
+  \item \textbf{WeightedRandomSampler}: oversamples the sarcastic (minority) class during each training epoch so that the model sees approximately balanced mini-batches.
+\end{itemize}
+
+\subsubsection{Optimiser and Schedule}
+
+AdamW optimiser with learning rate $10^{-3}$ and weight decay $10^{-4}$. No learning rate scheduler in the current implementation. Early stopping is evaluated on the validation set loss.
+
+\subsection{Ablation Study}
+
+Four configurations were evaluated to isolate the contribution of each component:
+
+\begin{table}[h!]
+\centering
+\caption{GEMA ablation results on the held-out test set ($n = 1{,}095$). Single split; 5-fold CV pending leakage fix.}
+\label{tab:ablation}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Configuration} & \textbf{F1-macro} & \textbf{F1-sarc} & \textbf{ROC-AUC} & \textbf{MCC} \\
+\midrule
+text\_only  & 0.733 & 0.749 & 0.827 & 0.477 \\
+emoji\_only & 0.815 & 0.820 & 0.875 & 0.635 \\
+no\_gate    & 0.738 & 0.687 & 0.876 & 0.523 \\
+full\_gema  & \textbf{0.813} & 0.815 & \textbf{0.895} & 0.628 \\
+\midrule
+\multicolumn{5}{l}{\small Success thresholds: F1-macro $\geq 0.75$, F1-sarc $\geq 0.70$, AUC $\geq 0.80$, MCC $\geq 0.50$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Key findings from the ablation:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Emoji-only outperforms text-only}: across all four metrics, emoji affective features alone are more discriminative than lexical features alone. MCC advantage: $+0.158$.
+  \item \textbf{Gating is necessary}: \texttt{no\_gate} (plain concatenation without gating) achieves higher AUC than text-only but suffers a $-6.2$ pp recall penalty versus \texttt{full\_gema}. The gate recovers this recall by learning when to suppress noisy emoji signals.
+\end{enumerate}
+
+\subsection{Key Files}
+
+\begin{description}[leftmargin=2em]
+  \item[\texttt{emoji\_sarcasm/model.py}] \texttt{UnifiedGEMAModel}, \texttt{GEMAGate}, \texttt{AdditiveAttention} class definitions.
+  \item[\texttt{emoji\_sarcasm/features.py}] \texttt{UnifiedFeatureExtractor}: BERT embeddings, emoji features, VADER, positional features, centroid lookup.
+  \item[\texttt{emoji\_sarcasm/train.py}] \texttt{MultiTaskFocalLoss}, \texttt{train\_epoch}, \texttt{evaluate}, \texttt{run\_cv}.
+  \item[\texttt{emoji\_sarcasm/data\_loader.py}] \texttt{UnifiedSarcasmDataset}, \texttt{build\_vocab}, \texttt{get\_dataloader}, \texttt{load\_flexible\_data}.
+  \item[\texttt{emoji\_sarcasm/cross\_validate.py}] 5-fold stratified cross-validation runner.
+  \item[\texttt{sarcasm\_latest\_experiment/sarcasm\_experiment.py}] Standalone ablation script with reproducibility seed, all four configurations, full evaluation suite.
+\end{description}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Module 4: Temporal Drift Analysis}
+\label{sec:module4}
+
+\subsection{Purpose}
+
+Module~4 addresses RQ6: does emoji sentiment shift between the historical ESD Twitter corpus ($\approx$2018) and contemporary BlueSky data (2026)? If emojis carry stable affective signals, sentiment drift across time and platform should be minimal; significant drift would suggest that emoji meaning is sociolinguistically dynamic.
+
+\subsection{Implementation}
+
+The central class is \texttt{TemporalEmojiAnalyser} in \texttt{emoji\_temporal/temporal\_analysis.py}.
+
+\subsubsection{Data Partitioning}
+
+\begin{description}[leftmargin=2em, style=nextline]
+  \item[Period 1 (ESD Twitter)] The preprocessed ESD corpus ($n = 15{,}569$ modelled tweets, circa 2018).
+  \item[Period 2 (BlueSky)] The scraped BlueSky supplementary corpus ($n = 3{,}196$, scraped 2026).
+\end{description}
+
+\subsubsection{Sentiment Drift}
+
+For each emoji with $\geq 15$ occurrences in \emph{both} periods:
+\begin{enumerate}[leftmargin=2em]
+  \item Compute mean VADER compound score across Period~1 tweets: $\bar{v}_1$.
+  \item Compute mean VADER compound score across Period~2 tweets: $\bar{v}_2$.
+  \item Drift magnitude: $|\bar{v}_1 - \bar{v}_2|$.
+  \item Flag as \emph{unstable} if drift $> 0.05$ (configurable threshold \texttt{min\_drift\_detectable}).
+\end{enumerate}
+
+\subsubsection{Embedding Drift}
+
+Cosine distance between the mean sentence embedding of the emoji's Period~1 tweets and its Period~2 tweets. Flag as drifted if cosine distance $> 0.15$ (\texttt{embedding\_drift\_threshold}).
+
+\subsubsection{LDA Topic Modelling}
+
+Emojis in tweet text are replaced by their Unicode description strings (via \texttt{emoji.demojize}), making them interpretable tokens for LDA. LDA with $k = 10$ topics is fitted (using \texttt{gensim}) on the combined corpus. Topic proportions are compared between periods to detect thematic drift.
+
+\subsubsection{Statistical Testing}
+
+Mann-Kendall trend tests (\texttt{pymannkendall}) are applied to the per-period sentiment time-series for emojis with sufficient longitudinal granularity.
+
+\subsection{Known Limitations}
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Cross-platform confound}: Period~1 (Twitter) and Period~2 (BlueSky) differ in both time and platform. Observed drift may reflect platform-specific user demographics, content norms, or algorithmic curation rather than genuine temporal change in emoji meaning.
+  \item \textbf{Sample size imbalance}: Period~2 has far fewer samples, reducing reliability of per-emoji period estimates.
+  \item \textbf{Emoji overlap}: Not all 62 modelled emojis appear with $\geq 15$ occurrences in BlueSky data, reducing the analysable set.
+\end{enumerate}
+
+Module~4 results should be framed as \emph{preliminary observations} and future work directions, not definitive conclusions about temporal emoji drift.
+
+\subsection{Key Files}
+
+\begin{description}[leftmargin=2em]
+  \item[\texttt{emoji\_temporal/temporal\_analysis.py}] \texttt{TemporalEmojiAnalyser}: all drift computation, LDA, Mann-Kendall.
+  \item[\texttt{emoji\_temporal/run\_temporal.py}] Runner script.
+  \item[\texttt{emoji\_temporal/results/}] Precomputed drift CSVs, summary JSON, LDA proportions.
+\end{description}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Repository File Index}
+\label{sec:files}
+
+\begin{longtable}{p{6.5cm}p{7.5cm}}
+\toprule
+\textbf{File / Directory} & \textbf{Purpose} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\small Continued on next page\ldots} \\
+\endfoot
+\bottomrule
+\endlastfoot
+
+\multicolumn{2}{l}{\textbf{Root}} \\
+\texttt{affect\_pipeline.ipynb} & Unified entry point for all four modules \\
+\texttt{best\_model.pt} & Trained GEMA model weights \\
+\texttt{context\_sarcastic.csv} & BlueSky sarcastic posts (1{,}901 records) \\
+\texttt{context\_normal.csv} & BlueSky non-sarcastic posts (1{,}295 records) \\
+\texttt{bluesky\_scrapper.py} & General BlueSky post scraper (stopword queries) \\
+\texttt{bluesky\_post\_comment.py} & Context-aware sarcasm thread scraper \\
+\texttt{BERTanalyzer.py} & RoBERTa-irony auto-labeller for BlueSky posts \\
+\texttt{dataset\_to\_pipeline.py} & Bridge: train/infer GEMA on arbitrary CSV \\
+\texttt{proof\_of\_concept.py} & Initial prototype \\
+\texttt{HANDOFF.md} & High-level project handoff document \\
+\texttt{requirements.txt} & All Python dependencies \\
+\midrule
+\multicolumn{2}{l}{\textbf{Module 1: \texttt{emoji\_placement/}}} \\
+\texttt{src/main.py} & Entry point: load data, run analyser, run stats \\
+\texttt{src/positional\_and\_proxy\_analyser.py} & \texttt{EmojiPositionalAndProxyAnalyser}: all positional, POS, sentiment, reading-load logic \\
+\texttt{constants/constants.py} & Skin-tone sets, VS-16, complex punctuation \\
+\texttt{src/helpers/preprocess.py} & Text cleaning helper \\
+\texttt{src/helpers/normalisation.py} & Emoji normalisation helper \\
+\texttt{src/helpers/downloads.py} & NLTK resource downloader \\
+\midrule
+\multicolumn{2}{l}{\textbf{Module 2: \texttt{emoji\_semantics/}}} \\
+\texttt{findings.py} & \textbf{Authoritative} reproduction of all Module~2 numbers \\
+\texttt{semantic\_functions.py} & Core shared functions: embeddings, stability, GMM, centroids \\
+\texttt{preprocess.ipynb} & Text normalisation notebook \\
+\texttt{normalization.ipynb} & Emoji extraction and normalisation notebook \\
+\texttt{embeddings.ipynb} & MiniLM embeddings + stability delta notebook \\
+\texttt{sentiment.ipynb} & Novak validation + alignment analysis notebook \\
+\texttt{visualization.ipynb} & UMAP, t-SNE, scatter plots notebook \\
+\texttt{data/esd\_preprocessed.parquet} & Preprocessed dataset (16{,}575 $\times$ 14) \\
+\texttt{data/embeddings.npy} & MiniLM embeddings (15{,}569 $\times$ 384, float32) \\
+\texttt{data/emoji\_stability.csv} & Stability delta per emoji (62 rows) \\
+\texttt{data/emoji\_centroid\_distances.csv} & Sarc/non-sarc centroid distances (62 rows) \\
+\texttt{data/gmm\_results.csv} & GMM optimal $k$ per emoji (62 rows) \\
+\texttt{data/findings\_scatter.png} & Publication-ready correlation scatter plots \\
+\midrule
+\multicolumn{2}{l}{\textbf{Module 3: \texttt{emoji\_sarcasm/}}} \\
+\texttt{model.py} & \texttt{UnifiedGEMAModel}, \texttt{GEMAGate}, \texttt{AdditiveAttention} \\
+\texttt{features.py} & \texttt{UnifiedFeatureExtractor}: all feature engineering \\
+\texttt{train.py} & \texttt{MultiTaskFocalLoss}, \texttt{train\_epoch}, \texttt{evaluate} \\
+\texttt{data\_loader.py} & \texttt{UnifiedSarcasmDataset}, \texttt{build\_vocab}, \texttt{get\_dataloader} \\
+\texttt{cross\_validate.py} & 5-fold stratified CV runner \\
+\midrule
+\multicolumn{2}{l}{\textbf{Module 3 (latest experiment): \texttt{sarcasm\_latest\_experiment/}}} \\
+\texttt{sarcasm\_experiment.py} & Standalone ablation script with full reproducibility \\
+\texttt{sarcasm\_gema\_paper.tex} & GEMA paper source \\
+\texttt{results/} & Training histories, confusion matrices, result JSONs \\
+\midrule
+\multicolumn{2}{l}{\textbf{Module 4: \texttt{emoji\_temporal/}}} \\
+\texttt{temporal\_analysis.py} & \texttt{TemporalEmojiAnalyser}: drift, LDA, Mann-Kendall \\
+\texttt{run\_temporal.py} & Runner script \\
+\texttt{results/} & Precomputed drift CSVs, summary JSON, LDA proportions \\
+\end{longtable}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Known Issues and Audit Notes}
+\label{sec:audit}
+
+\begin{table}[h!]
+\centering
+\caption{Codebase audit findings and current status.}
+\label{tab:audit}
+\begin{tabular}{p{4cm}lp{7cm}}
+\toprule
+\textbf{Issue} & \textbf{Status} & \textbf{Detail} \\
+\midrule
+Centroid distance leakage & \textbf{Open} & \texttt{emoji\_centroid\_distances.csv} was computed on the full dataset before train/test split. Fix: recompute centroids on training fold data only within each CV iteration. Inflates Module~3 F1 when centroid feature is active. \\
+VADER on raw text & \textbf{Fixed} & Was running VADER on raw text including emoji characters, which have entries in VADER's internal lexicon. Now runs on \texttt{clean\_text} (emoji-free). \\
+No held-out validation set & \textbf{Open} & Early stopping was monitored on \texttt{train\_loader} rather than a separate validation set, contributing to potential overfitting. Validation split is now defined; early-stopping logic should target it. \\
+Single-split results & \textbf{Open} & Ablation numbers (Table~\ref{tab:ablation}) are from a single 60/20/20 split. 5-fold stratified CV script exists (\texttt{cross\_validate.py}) but needs re-running with the leakage fix applied. \\
+\midrule
+Module~2 stability delta & \textbf{Clean} & Embeddings correctly use emoji-free \texttt{clean\_text}. Within/between similarity computed on independent samples. \\
+Novak lexicon merge & \textbf{Clean} & Inner join; no duplication; 59/62 emojis matched. \\
+Train/test split vocabulary & \textbf{Clean} & Word embedding vocabulary built from training tokens only. \\
+Language filtering & \textbf{Clean} & ASCII threshold applied correctly; 272 tweets removed. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+\textbf{Impact on Module~2 findings:} The leakage and VADER bug do \emph{not} affect the Module~2 (semantics) results. \texttt{findings.py} runs its own VADER computation on clean text and does not depend on the GEMA model or any artefact produced after the train/test split.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Reproduction Guide}
+\label{sec:reproduction}
+
+\subsection{Environment Setup}
+
+\begin{lstlisting}[language=bash]
+pip install -r requirements.txt
+# NLTK data (first run only):
+python -c "import nltk; nltk.download('averaged_perceptron_tagger'); \
+           nltk.download('punkt')"
+\end{lstlisting}
+
+\subsection{Module~2 Findings (Authoritative)}
+
+\begin{lstlisting}[language=bash]
+python emoji_semantics/findings.py
+# Requires: esd_preprocessed.parquet, emoji_stability.csv
+#           (both in emoji_semantics/data/)
+\end{lstlisting}
+
+\subsection{Full Pipeline (Demo Mode)}
+
+\begin{lstlisting}[language=bash]
+jupyter notebook affect_pipeline.ipynb
+# Set USE_PRECOMPUTED = True  (fast, ~30s)
+# Set USE_PRECOMPUTED = False (recomputes all artefacts)
+\end{lstlisting}
+
+\subsection{GEMA Training}
+
+\begin{lstlisting}[language=bash]
+python -m emoji_sarcasm.train
+\end{lstlisting}
+
+\subsection{5-Fold Cross-Validation (Pending Leakage Fix)}
+
+\begin{lstlisting}[language=bash]
+python emoji_sarcasm/cross_validate.py
+\end{lstlisting}
+
+\subsection{Sarcasm Ablation Experiment}
+
+\begin{lstlisting}[language=bash]
+python sarcasm_latest_experiment/sarcasm_experiment.py
+\end{lstlisting}
+
+\subsection{BlueSky Scraping}
+
+\begin{lstlisting}[language=bash]
+# Requires .env with BLUESKY_HANDLE and BLUESKY_APP_PASSWORD
+python bluesky_scrapper.py          # general corpus
+python bluesky_post_comment.py      # sarcasm thread corpus
+python BERTanalyzer.py              # auto-label with RoBERTa-irony
+\end{lstlisting}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Dependencies Summary}
+\label{sec:deps}
+
+\begin{table}[h!]
+\centering
+\caption{Core project dependencies.}
+\label{tab:deps}
+\begin{tabular}{llp{6cm}}
+\toprule
+\textbf{Package} & \textbf{Version} & \textbf{Role} \\
+\midrule
+torch & $\geq$2.4.0 & GEMA model, training \\
+transformers & $\geq$5.0.0 & BERT, RoBERTa-irony \\
+sentence-transformers & $\geq$2.2.0 & MiniLM embeddings (Module~2) \\
+\midrule
+emoji & $\geq$2.10.0 & Emoji extraction and demojisation \\
+vaderSentiment & $\geq$3.3.2 & Text sentiment analysis \\
+textblob & $\geq$0.18.0 & Supplementary sentiment (Module~1) \\
+emosent-py & latest & Novak emoji sentiment lexicon access \\
+nltk & $\geq$3.8.0 & POS tagging (Module~1) \\
+\midrule
+pandas & $\geq$2.0.0 & Tabular data handling \\
+numpy & $\geq$1.24.0 & Numerical operations, embeddings \\
+scikit-learn & $\geq$1.3.0 & GMM, stratified splits, metrics \\
+scipy & $\geq$1.10.0 & Spearman correlations \\
+\midrule
+matplotlib & $\geq$3.7.0 & Plotting \\
+seaborn & $\geq$0.12.0 & Statistical visualisation \\
+umap-learn & $\geq$0.5.0 & UMAP dimensionality reduction \\
+\midrule
+gensim & $\geq$4.3.0 & LDA topic modelling (Module~4) \\
+pymannkendall & latest & Mann-Kendall trend tests \\
+\midrule
+atproto & latest & BlueSky AT Protocol scraping \\
+praw & latest & Reddit API (future work) \\
+python-dotenv & latest & API credential management \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ══════════════════════════════════════════════════════════════════════════════
+
+\vspace{1em}
+\hrule height 0.4pt
+\vspace{0.8em}
+{\small\noindent This document is a living technical reference. For the authoritative numerical results, run \texttt{python emoji\_semantics/findings.py}. For the model paper, see \texttt{sarcasm\_latest\_experiment/sarcasm\_gema\_paper.tex}.}
+
+% ── Bibliography ──────────────────────────────────────────────────────────────
+\bibliographystyle{plainnat}
+\begin{thebibliography}{9}
+
+\bibitem{subramanian2019}
+Subramanian, M., Rajendran, S., Sathyanarayana, V., \& Murthy, H.~A. (2019).
+\newblock Recognizing sarcasm in social networks.
+\newblock In \textit{Proceedings of ACL}.
+
+\bibitem{novak2015}
+Novak, P.~K., Smailovi{\'c}, J., Sluban, B., \& Mo{\v{z}}ina, M. (2015).
+\newblock Sentiment of emojis.
+\newblock \textit{PLOS ONE}, 10(12), e0144296.
+
+\bibitem{hutto2014}
+Hutto, C.~J., \& Gilbert, E. (2014).
+\newblock VADER: A parsimonious rule-based model for sentiment analysis of social media text.
+\newblock In \textit{Proceedings of ICWSM}.
+
+\bibitem{lin2017focal}
+Lin, T.-Y., Goyal, P., Girshick, R., He, K., \& Doll{\'a}r, P. (2017).
+\newblock Focal loss for dense object detection.
+\newblock In \textit{Proceedings of ICCV}.
+
+\end{thebibliography}
+
+\end{document}

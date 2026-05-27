@@ -1,0 +1,8 @@
+Metric,Value
+N_tweets,"16,587"
+Avg tokens,13.2
+Median tokens,11
+Avg chars,75.3
+Max tokens,215
+Sarcastic %,38.1%
+Vocab size,"32,337"

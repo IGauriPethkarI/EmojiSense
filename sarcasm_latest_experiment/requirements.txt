@@ -1,0 +1,29 @@
+# GEMA Sarcasm Detection Framework - Dependencies
+# Install: pip install -r requirements.txt
+
+# Core ML
+torch>=2.0.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# NLP
+emoji>=2.10.0
+vaderSentiment>=3.3.2
+nltk>=3.8.0
+
+# Optional: Transformer-based text encoder (for enhanced text branch)
+# Uncomment if GPU available and you want RoBERTa features
+# transformers>=4.35.0
+# sentence-transformers>=2.2.0
+
+# Optional: BlueSky scraping (for data collection pipeline)
+# atproto>=0.0.30
+# python-dotenv>=1.0.0
+
+# Optional: Reddit scraping
+# praw>=7.7.0
+
+# Visualization (for results analysis)
+matplotlib>=3.7.0
+seaborn>=0.12.0

@@ -1,0 +1,150 @@
+{
+  "shared_topics": {
+    "0": [
+      "red_heart",
+      "eyes",
+      "smiling_face_with_heart",
+      "bitch",
+      "wanna",
+      "miss",
+      "love",
+      "enraged_face",
+      "week",
+      "hard"
+    ],
+    "1": [
+      "confused_face",
+      "enraged_face",
+      "damn",
+      "getting",
+      "work",
+      "don",
+      "fuck",
+      "cant",
+      "hate",
+      "zany_face"
+    ],
+    "2": [
+      "loudly_crying_face",
+      "friends",
+      "amas",
+      "love",
+      "school",
+      "family",
+      "girls",
+      "made",
+      "cute",
+      "best"
+    ],
+    "3": [
+      "face_with_tears_of_joy",
+      "sarcasm",
+      "them",
+      "fucking",
+      "amir",
+      "today",
+      "myself",
+      "girl",
+      "imaceleb",
+      "show"
+    ],
+    "4": [
+      "sarcasm",
+      "face_with_tears_of_joy",
+      "funny",
+      "memes",
+      "follow",
+      "please",
+      "jokes",
+      "big",
+      "puns",
+      "sad"
+    ],
+    "5": [
+      "face_with_tears_of_joy",
+      "sarcastichumor",
+      "enraged_face",
+      "sarcasm",
+      "wish",
+      "thats",
+      "great",
+      "going",
+      "almost",
+      "away"
+    ],
+    "6": [
+      "sarcasm",
+      "irony",
+      "serioushumor",
+      "deadlyhumor",
+      "ruzzian",
+      "ukraine",
+      "zany_faceok_hand",
+      "leave",
+      "ive",
+      "mrsa"
+    ],
+    "7": [
+      "face_with_tears_of_joy",
+      "shit",
+      "dont",
+      "sarcasm",
+      "stop",
+      "thing",
+      "today",
+      "say",
+      "right",
+      "love"
+    ],
+    "8": [
+      "enraged_face",
+      "face_with_tears_of_joy",
+      "why",
+      "look",
+      "him",
+      "already",
+      "hate",
+      "didn",
+      "done",
+      "face_blowing_a_kiss"
+    ],
+    "9": [
+      "sarcasm",
+      "com",
+      "twitter",
+      "pic",
+      "humor",
+      "funny",
+      "sarcastic",
+      "lmao",
+      "hilarious",
+      "fun"
+    ]
+  },
+  "period_proportions": {
+    "period_1_historical": {
+      "0": 0.08117172122001648,
+      "1": 0.14541590213775635,
+      "2": 0.0862855538725853,
+      "3": 0.1288369596004486,
+      "4": 0.07798566669225693,
+      "5": 0.09365366399288177,
+      "6": 0.06319932639598846,
+      "7": 0.09009592235088348,
+      "8": 0.11700856685638428,
+      "9": 0.11634671688079834
+    },
+    "period_2_contemporary": {
+      "0": 0.058589473366737366,
+      "1": 0.11414717137813568,
+      "2": 0.047112759202718735,
+      "3": 0.11763860285282135,
+      "4": 0.05774134024977684,
+      "5": 0.11167682707309723,
+      "6": 0.26296353340148926,
+      "7": 0.07049556076526642,
+      "8": 0.07141803950071335,
+      "9": 0.08821669220924377
+    }
+  }
+}

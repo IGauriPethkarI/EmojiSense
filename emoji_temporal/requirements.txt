@@ -1,0 +1,10 @@
+pymannkendall
+gensim
+sentence-transformers
+vaderSentiment
+matplotlib
+scikit-learn
+pandas
+numpy
+emoji
+tqdm
